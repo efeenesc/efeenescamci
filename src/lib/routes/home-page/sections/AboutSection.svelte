@@ -24,7 +24,7 @@
 		</p>
 
 		<p class="mt-2">
-			I have 3 years of professional experience where I worked with a plethora
+			I have 4 years of professional experience where I worked with a plethora
 			of different technologies and informally wore many hats:
 		</p>
 		<ul class="hats-list ml-6 mt-2 list-disc">

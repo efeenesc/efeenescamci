@@ -16,6 +16,7 @@
 	} from '@services/vs-theme';
 	import { portalHeaderHeight } from '@stores/portal';
 	import { heading } from '@stores/heading-toc';
+	import { themeDrawerOpen } from '@stores/theme-drawer';
 	import { buildThemeStyleTag } from '@services/theme-cookie';
 	import beigeIcon from '@icons/beigeiconb64';
 	import { correctOverflow } from '@directives/overflow';
@@ -27,10 +28,10 @@
 	import Drawer from '@components/Drawer.svelte';
 	import VsMenu from '@components/VsMenu.svelte';
 	import LivePhoto from '@components/LivePhoto.svelte';
+	import SocialLinks from '@components/SocialLinks.svelte';
 
 	let { children }: { children: Snippet } = $props();
 
-	let drawerOpened = $state(false);
 
 	let heroContent = $state<HTMLDivElement>();
 	let heroIdentity = $state<HTMLDivElement>();
@@ -48,13 +49,8 @@
 		fakeLoadingBarService.start();
 	}
 
-	let drawerClosed = () => {
-		drawerOpened = false;
-	};
-
-	let themeButtonClicked = () => {
-		drawerOpened = true;
-	};
+	const drawerClosed = () => themeDrawerOpen.set(false);
+	const themeButtonClicked = () => themeDrawerOpen.set(true);
 
 	// NOTE: the Angular AppComponent also had `checkIfDefaultThemeEnabled()`
 	// and an `onMainResized` ResizeObserver callback that were never called —
@@ -182,8 +178,8 @@
 	{@html buildThemeStyleTag(page.data.ssrThemeCss)}
 </svelte:head>
 
-{#if drawerOpened}
-	<Drawer onClosed={drawerClosed}>
+{#if $themeDrawerOpen}
+	<Drawer onClosed={drawerClosed} label="Themes">
 		{#snippet content()}
 			<VsMenu />
 		{/snippet}
@@ -212,7 +208,7 @@
 		edge fades the hero surface into the page background, so the banner
 		dissolves into the page instead of floating on it.
 	-->
-	<div class="-mb-16 -translate-y-[7vh] w-full overflow-hidden text-nowrap">
+	<div class="-mb-[7vh] -translate-y-[7vh] w-full overflow-hidden text-nowrap">
 		<div class="relative w-full">
 			<div
 				class="absolute inset-0 bg-theme-600"
@@ -226,7 +222,7 @@
 			></div>
 			<div class="h-[7vh] w-full"></div>
 			<div
-				class="relative min-h-[260px] pb-16 sm:pb-24"
+				class="relative pb-8 sm:pb-10"
 				bind:this={heroContent}
 			>
 				{#if pathname === '/'}
@@ -242,7 +238,7 @@
 						the page content below.
 					-->
 					<div
-						class="mx-auto flex w-full max-w-3xl flex-col items-center gap-6 px-3 sm:flex-row sm:justify-between sm:gap-10 xs:w-[80%] md:w-[60%] lg:w-[50%] xl:w-[40%]"
+						class="mx-auto flex w-full max-w-3xl flex-col items-center gap-6 px-3 pt-6 sm:flex-row sm:justify-between sm:gap-10 sm:pt-12 xs:w-[80%] md:w-[60%] lg:w-[50%] xl:w-[40%]"
 					>
 						<div
 							bind:this={heroIdentity}
@@ -255,67 +251,7 @@
 								Efe Enes Çamcı
 							</h1>
 
-							<div class="flex gap-3">
-								<a
-									class="social-tile group"
-									href="https://github.com/efeenesc"
-									target="_blank"
-								>
-									<span
-										class="flex size-full items-center justify-center rounded-xl bg-gradient-to-tl from-neutral-800 to-neutral-900 p-1.5 transition-transform duration-200 group-hover:-rotate-3 group-hover:scale-110"
-									>
-										<img
-											class="pointer-events-none size-full select-none object-contain"
-											src="/github-mark-white.png"
-											alt="GitHub logo"
-										/>
-									</span>
-								</a>
-								<a
-									class="social-tile group"
-									href="https://linkedin.com/in/efeenescamci"
-									target="_blank"
-								>
-									<span
-										class="flex size-full items-center justify-center rounded-xl bg-gradient-to-tl from-[#0a66c2] to-blue-400 p-1.5 transition-transform duration-200 group-hover:-rotate-3 group-hover:scale-110"
-									>
-										<img
-											class="pointer-events-none size-full select-none object-contain"
-											src="/InBug-White-Inverse.png"
-											alt="LinkedIn logo"
-										/>
-									</span>
-								</a>
-								<a
-									class="social-tile group"
-									href="mailto:hello@efeenescamci.com"
-									target="_blank"
-								>
-									<span
-										class="flex size-full items-center justify-center rounded-xl bg-gradient-to-tl from-theme-300 to-theme-900 p-2 transition-transform duration-200 group-hover:-rotate-3 group-hover:scale-110"
-									>
-										<svg
-											viewBox="0 0 24 24"
-											fill="none"
-											class="size-full stroke-contrast"
-											xmlns="http://www.w3.org/2000/svg"
-										>
-											<path
-												d="M7.39999 6.32003L15.89 3.49003C19.7 2.22003 21.77 4.30003 20.51 8.11003L17.68 16.6C15.78 22.31 12.66 22.31 10.76 16.6L9.91999 14.08L7.39999 13.24C1.68999 11.34 1.68999 8.23003 7.39999 6.32003Z"
-												stroke-width="1.5"
-												stroke-linecap="round"
-												stroke-linejoin="round"
-											/>
-											<path
-												d="M10.11 13.6501L13.69 10.0601"
-												stroke-width="1.5"
-												stroke-linecap="round"
-												stroke-linejoin="round"
-											/>
-										</svg>
-									</span>
-								</a>
-							</div>
+							<SocialLinks />
 						</div>
 
 						<div bind:this={heroPhoto} class="order-1 w-40 sm:order-2 sm:w-48 lg:w-52">
@@ -373,12 +309,7 @@
 		id="contentarea"
 		class="bottom-0 grid h-min w-full xs:grid-cols-[10%_80%_10%] md:grid-cols-[20%_60%_20%] lg:grid-cols-[25%_50%_25%] xl:grid-cols-[30%_40%_30%]"
 	>
-		<div class="h-full w-full md:hidden"></div>
-		<div
-			class="sticky top-[8vh] mt-16 hidden h-fit w-fit justify-self-end md:block"
-		>
-			<SidepanelToc class="h-full w-full" />
-		</div>
+		<div class="h-full w-full"></div>
 
 		<!--
 			`max-w-3xl` + `mx-auto`: the grid hands main 40% of the viewport
@@ -387,10 +318,15 @@
 			is already narrower than the cap, so nothing changes there.
 		-->
 		<main
-			class="mx-auto size-full max-w-3xl px-3 pt-16 text-contrast antialiased transition-colors"
+			class="relative mx-auto size-full min-w-0 max-w-3xl px-3 pt-8 text-contrast antialiased transition-colors"
 			id="main"
 			bind:this={main}
 		>
+			<div class="absolute right-full top-0 hidden h-full pt-8 md:block">
+				<div class="sticky top-[8vh] w-max">
+					<SidepanelToc class="max-h-[84vh]" />
+				</div>
+			</div>
 			{@render children()}
 			<footer class="w-full font-inter-tight"><Footer /></footer>
 		</main>

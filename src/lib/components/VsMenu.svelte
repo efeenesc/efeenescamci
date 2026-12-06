@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { onMount, onDestroy } from 'svelte';
-	import * as vst from '@apptypes/vs-types';
+	import { onMount } from 'svelte';
+	import { VSFilterBody, VSSortBy, type VSExtension } from '@apptypes/vs-types';
 	import {
 		getFilteredResults,
 		getLocalThemeVariants,
@@ -9,217 +9,295 @@
 	} from '@services/vs-theme';
 	import { localStorageService } from '@services/local-storage';
 	import type { ColorScheme } from '@classes/colorscheme';
+	import { afterSkeletonCycle } from '@services/skeleton';
 	import VsCard from './VsCard.svelte';
 	import MagnifyingGlass from '@icons/MagnifyingGlass.svelte';
+	import XMark from '@icons/XMark.svelte';
 
-	let searchBar = $state<HTMLInputElement>();
+	const PAGE_SIZE = 30;
+	const sorts = [
+		{ label: 'Popular', value: VSSortBy.InstallCount },
+		{ label: 'Top rated', value: VSSortBy.WeightedRating },
+		{ label: 'Newest', value: VSSortBy.PublishedDate }
+	];
 
 	let query = $state('');
-	let searchDebounce = 100;
-	let searchResults = $state<vst.VSResultBody | null>(null);
-	let searching = $state(false);
+	let sortBy = $state(VSSortBy.InstallCount);
+	let results = $state<VSExtension[]>([]);
+	let page = $state(0);
+	let total = $state(0);
+	let loading = $state(false);
+	let error = $state(false);
+
 	let variants = $state<ColorScheme[]>([]);
-	let currentVariantName = $state('');
-	let viewingVariants = $state(false);
+	let variantsOpen = $state(false);
+	let variantFilter = $state('');
 
-	let featuredThemes: vst.VSResultBody | null = null;
-	let debounceTimeout: ReturnType<typeof setTimeout> | undefined;
-	let unsubs: (() => void)[] = [];
+	let searchInput = $state<HTMLInputElement>();
+	let sentinel = $state<HTMLDivElement>();
+	let scroller = $state<HTMLDivElement>();
+	let controller: AbortController | null = null;
+	let debounce: ReturnType<typeof setTimeout> | undefined;
 
-	function showVariantPanel() {
-		viewingVariants = true;
+	const hasMore = $derived(page * PAGE_SIZE < total);
+	const searching = $derived(query.trim().length > 0);
+
+	const currentVariant = $derived(
+		variants.find((v) => v.name === $activeThemeVariantName) ?? variants[0]
+	);
+	const filteredVariants = $derived(
+		variantFilter.trim()
+			? variants.filter((v) => v.name.toLowerCase().includes(variantFilter.trim().toLowerCase()))
+			: variants
+	);
+
+	function readCurrentTheme() {
+		variants = getLocalThemeVariants() ?? [];
 	}
 
-	function hideVariantPanel() {
-		if (viewingVariants) {
-			viewingVariants = false;
+	async function load(reset: boolean) {
+		if (!reset && (loading || !hasMore)) return;
+		controller?.abort();
+		const ctrl = new AbortController();
+		controller = ctrl;
+
+		const nextPage = reset ? 1 : page + 1;
+		const filter = new VSFilterBody();
+		filter.setPage(nextPage, PAGE_SIZE);
+		if (searching) {
+			filter.addSearchFilter(query.trim());
+			filter.setSort(VSSortBy.Relevance);
+		} else {
+			filter.setSort(sortBy);
+		}
+
+		if (reset) {
+			results = [];
+			total = 0;
+			page = 0;
+		}
+		loading = true;
+		error = false;
+
+		try {
+			const res = await getFilteredResults(filter, 'none', ctrl.signal);
+			if (ctrl.signal.aborted) return;
+			await afterSkeletonCycle(scroller?.querySelector('.skeleton'));
+			if (ctrl.signal.aborted) return;
+			const result = res?.results?.[0];
+			const seen = new Set(results.map((e) => e.extensionId));
+			results = [...results, ...(result?.extensions ?? []).filter((e) => !seen.has(e.extensionId))];
+			total =
+				result?.resultMetadata
+					?.find((m) => m.metadataType === 'ResultCount')
+					?.metadataItems.find((i) => i.name === 'TotalCount')?.count ?? 0;
+			page = nextPage;
+		} catch {
+			if (!ctrl.signal.aborted) error = true;
+		} finally {
+			if (controller === ctrl) {
+				loading = false;
+				requestAnimationFrame(fillViewport);
+			}
 		}
 	}
 
-	function changeVariant(variantName: string) {
-		const variant = variants.find((v) => v.name === variantName);
-		if (!variant) return;
-		setThemeVariant(variant);
+	function fillViewport() {
+		if (!sentinel || !scroller || error) return;
+		if (sentinel.getBoundingClientRect().top < scroller.getBoundingClientRect().bottom + 400) {
+			void load(false);
+		}
 	}
 
-	async function getFeaturedThemes() {
-		const requestedFilter = new vst.VSFilterBody();
-		const results = await getFilteredResults(requestedFilter);
-		featuredThemes = results;
-		searchResults = results;
+	function onQueryInput() {
+		clearTimeout(debounce);
+		debounce = setTimeout(() => load(true), 250);
 	}
 
-	function inputContainerDivClicked() {
-		searchBar?.focus();
+	function clearQuery() {
+		query = '';
+		searchInput?.focus();
+		void load(true);
 	}
 
-	// Port of the Angular search pipeline: debounceTime(100) + distinctUntilChanged + switchMap
-	$effect(() => {
-		// react to query changes
-		void query;
-
-		if (debounceTimeout) clearTimeout(debounceTimeout);
-		debounceTimeout = setTimeout(async () => {
-			if (!query) {
-				searching = false;
-				searchResults = featuredThemes;
-				return;
-			}
-
-			searching = true;
-			// Reset filter and create a new filter for search results.
-			const searchFilter = new vst.VSFilterBody();
-			searchFilter.addSearchFilter(query);
-			const results = await getFilteredResults(searchFilter);
-			searchResults = results;
-			searching = false;
-		}, searchDebounce);
-	});
+	function pickSort(value: VSSortBy) {
+		if (sortBy === value) return;
+		sortBy = value;
+		void load(true);
+	}
 
 	onMount(() => {
-		variants = getLocalThemeVariants() || [];
+		readCurrentTheme();
+		void load(true);
 
-		void getFeaturedThemes();
+		const unsubStorage = localStorageService.valueChanges.subscribe((change) => {
+			if (change && change.key.startsWith('theme')) readCurrentTheme();
+		});
 
-		unsubs.push(
-			localStorageService.valueChanges.subscribe((newVal) => {
-				if (newVal && newVal.key === 'theme_name') {
-					setTimeout(() => {
-						variants = getLocalThemeVariants() || [];
-					}, 0);
-				}
-			})
+		const observer = new IntersectionObserver(
+			(entries) => {
+				if (entries.some((e) => e.isIntersecting)) void load(false);
+			},
+			{ rootMargin: '400px' }
 		);
-
-		unsubs.push(
-			activeThemeVariantName.subscribe((newVariant) => {
-				currentVariantName = newVariant;
-			})
-		);
+		if (sentinel) observer.observe(sentinel);
 
 		return () => {
-			if (debounceTimeout) clearTimeout(debounceTimeout);
-			unsubs.forEach((un) => un());
-			// NOTE: any in-flight VsCard theme changes are cancelled by each
-			// VsCard's own destroy handler when this menu unmounts.
+			unsubStorage();
+			observer.disconnect();
+			controller?.abort();
+			clearTimeout(debounce);
 		};
-	});
-
-	onDestroy(() => {
-		if (debounceTimeout) clearTimeout(debounceTimeout);
 	});
 </script>
 
-<div
-	id="inner-fullscreen"
-	class="relative flex size-full flex-col gap-3"
->
-	<div class="flex flex-row flex-wrap items-center justify-between gap-2">
-		<div
-			onclick={inputContainerDivClicked}
-			onkeydown={inputContainerDivClicked}
-			onfocus={inputContainerDivClicked}
-			class="flex h-11 w-full items-center gap-2 rounded-full bg-system-700 pl-4 pr-2 ring-1 ring-black/10 transition-all focus-within:ring-accent1/60 dark:ring-white/10 lg:w-1/2"
-		>
-			<!-- The class lands on the <svg> itself (MagnifyingGlass spreads
-			     restProps onto it); `fill` inherits down to the path, which
-			     has no fill of its own. The old [&_svg]: prefix matched only
-			     *descendant* svgs — none existed — so the icon stayed black. -->
-			<MagnifyingGlass class="h-5 w-5 shrink-0 fill-system-200" />
-			<input
-				bind:this={searchBar}
-				onclick={hideVariantPanel}
-				bind:value={query}
-				class="w-full bg-transparent text-sm font-semibold text-contrast placeholder:font-normal placeholder:text-system-200 focus:outline-none lg:text-[15px]"
-				placeholder="Search themes in VS marketplace"
-			/>
-		</div>
-		<button
-			type="button"
-			onclick={() =>
-				viewingVariants ? hideVariantPanel() : showVariantPanel()
-			}
-			class="flex h-11 grow cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold ring-1 ring-black/10 transition-all active:scale-[0.98] dark:ring-white/10 lg:text-[15px]"
-			class:bg-system-700={viewingVariants}
-			class:text-contrast={viewingVariants}
-			class:bg-theme-300={!viewingVariants}
-			class:text-foreground={!viewingVariants}
-		>
-			{#if !viewingVariants}
-				Change variant of current theme
-				<div class="rounded-full bg-theme-600 px-2 py-0.5 text-xs font-bold text-accent1">
-					{variants.length} total
+<div class="flex min-h-0 grow flex-col">
+	{#snippet swatch(v: ColorScheme, cls: string)}
+		<span class="flex shrink-0 overflow-hidden rounded-md ring-1 ring-black/10 {cls}" aria-hidden="true">
+			{#each [v.theme900, v.theme600, v.text, v.accent1, v.accent2] as c, i (i)}
+				<span class="block h-full grow" style="background: {c}"></span>
+			{/each}
+		</span>
+	{/snippet}
+
+	{#if variants.length > 1 && currentVariant}
+		<section class="mx-5 mb-4 shrink-0 overflow-hidden rounded-2xl bg-theme-600 ring-1 ring-black/5 dark:ring-white/10">
+			<button
+				type="button"
+				aria-expanded={variantsOpen}
+				aria-controls="variant-list"
+				onclick={() => (variantsOpen = !variantsOpen)}
+				class="flex w-full items-center gap-3 p-3 text-left"
+			>
+				{@render swatch(currentVariant, 'h-8 w-12')}
+				<span class="flex min-w-0 grow flex-col">
+					<span class="truncate text-sm font-semibold text-contrast">{currentVariant.name}</span>
+					<span class="text-xs text-contrast/60">{variants.length} variants</span>
+				</span>
+				<svg
+					viewBox="0 0 16 16"
+					class="size-4 shrink-0 fill-none stroke-contrast transition-transform {variantsOpen ? 'rotate-180' : ''}"
+					stroke-width="2"
+					aria-hidden="true"><path d="M4 6l4 4 4-4" stroke-linecap="round" stroke-linejoin="round" /></svg
+				>
+			</button>
+
+			{#if variantsOpen}
+				<div id="variant-list" class="border-t border-black/5 p-2 dark:border-white/10">
+					{#if variants.length > 8}
+						<input
+							bind:value={variantFilter}
+							type="search"
+							placeholder="Filter variants"
+							aria-label="Filter variants"
+							class="mb-2 h-9 w-full rounded-lg bg-theme-900 px-3 text-sm text-contrast placeholder:text-contrast/45 focus:outline-none focus:ring-2 focus:ring-accent1"
+						/>
+					{/if}
+					<ul class="grid max-h-64 grid-cols-1 gap-1 overflow-y-auto overscroll-contain p-0.5 sm:grid-cols-2" role="radiogroup" aria-label="Variants">
+						{#each filteredVariants as v (v.name)}
+							{@const selected = v.name === currentVariant.name}
+							<li>
+								<button
+									type="button"
+									role="radio"
+									aria-checked={selected}
+									onclick={() => setThemeVariant(v)}
+									class="flex w-full items-center gap-2.5 rounded-xl p-2 text-left transition-colors {selected
+										? 'bg-theme-900 ring-2 ring-accent1'
+										: 'hover:bg-theme-900'}"
+								>
+									{@render swatch(v, 'h-7 w-10')}
+									<span class="flex min-w-0 flex-col">
+										<span class="truncate text-[13px] font-semibold leading-tight text-contrast">{v.name}</span>
+										<span class="text-[11px] text-contrast/55">{v.theme === 'dark' ? 'Dark' : 'Light'}</span>
+									</span>
+								</button>
+							</li>
+						{:else}
+							<li class="col-span-full p-3 text-center text-xs text-contrast/60">No variants match.</li>
+						{/each}
+					</ul>
 				</div>
-			{:else}
-				Go back to marketplace
 			{/if}
-		</button>
+		</section>
+	{/if}
+
+	<div class="shrink-0 px-5">
+		<label
+			class="flex h-11 items-center gap-2 rounded-full bg-theme-600 pl-4 pr-1.5 ring-1 ring-black/10 focus-within:ring-2 focus-within:ring-accent1 dark:ring-white/10"
+		>
+			<MagnifyingGlass class="size-4 shrink-0 fill-contrast opacity-50" />
+			<span class="sr-only">Search the VS Code marketplace</span>
+			<input
+				bind:this={searchInput}
+				bind:value={query}
+				oninput={onQueryInput}
+				type="search"
+				autocomplete="off"
+				spellcheck="false"
+				placeholder="Search marketplace themes"
+				class="w-full bg-transparent text-sm text-contrast placeholder:text-contrast/45 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+			/>
+			{#if query}
+				<button
+					type="button"
+					aria-label="Clear search"
+					onclick={clearQuery}
+					class="flex size-8 shrink-0 items-center justify-center rounded-full hover:bg-theme-300"
+				>
+					<XMark class="size-3 fill-contrast" />
+				</button>
+			{/if}
+		</label>
+
+		<div class="mt-3 flex h-8 items-center justify-between gap-2 text-xs">
+			{#if searching}
+				<span class="truncate text-contrast/60">
+					{loading && results.length === 0 ? 'Searching…' : `Results for “${query.trim()}”`}
+				</span>
+			{:else}
+				<div class="flex gap-1" role="tablist" aria-label="Sort themes">
+					{#each sorts as s (s.value)}
+						<button
+							type="button"
+							role="tab"
+							aria-selected={sortBy === s.value}
+							onclick={() => pickSort(s.value)}
+							class="rounded-full px-3 py-1.5 font-semibold transition {sortBy === s.value
+								? 'bg-contrast text-inverse'
+								: 'text-contrast/70 hover:bg-theme-600'}">{s.label}</button
+						>
+					{/each}
+				</div>
+				{#if total}
+					<span class="shrink-0 text-contrast/50">{total.toLocaleString('en')} themes</span>
+				{/if}
+			{/if}
+		</div>
 	</div>
 
-	<div
-		id="content"
-		class="relative mb-1 flex size-full min-h-0 grow justify-center overflow-y-auto pb-2 lg:pr-2 lg:pt-2"
-	>
-		{#if viewingVariants}
-			<div class="flex h-fit w-full flex-col gap-2">
-				{#each variants as ext (ext.name)}
-					<button
-						type="button"
-						class="grid w-full cursor-pointer grid-cols-[55%_45%] items-center flex-wrap gap-3 rounded-xl px-4 py-2.5 text-start ring-1 ring-black/5 transition-all active:scale-[0.99] dark:ring-white/10 md:grid-cols-[50%_50%] lg:grid-cols-[45%_55%] xl:grid-cols-[40%_60%]"
-						class:bg-accent1={ext.name === currentVariantName}
-						class:text-theme-900={ext.name === currentVariantName}
-						class:hover:brightness-105={ext.name === currentVariantName}
-						class:active:brightness-110={ext.name === currentVariantName}
-						class:bg-system-700={ext.name !== currentVariantName}
-						class:hover:bg-system-600={ext.name !== currentVariantName}
-						onclick={() => changeVariant(ext.name)}
-					>
-						<div class="flex size-full flex-col">
-							<span class="font-semibold">{ext.name}</span>
-
-							<span
-								class="mt-1 w-fit rounded-full px-3 py-0.5 text-xs font-semibold"
-								class:bg-theme-900={ext.name === currentVariantName}
-								class:text-contrast={ext.name === currentVariantName}
-								class:bg-accent1={ext.name !== currentVariantName}
-								class:text-theme-900={ext.name !== currentVariantName}
-								>{ext.theme === 'dark' ? 'Dark' : 'Light'}</span
-							>
-						</div>
-
-						<div
-							class="flex h-16 overflow-hidden rounded-lg ring-1 ring-black/10 dark:ring-white/10 lg:h-20"
-						>
-							<div class="block size-full" style="background: {ext.accent1}"></div>
-							<div class="block size-full" style="background: {ext.accent2}"></div>
-							<div class="block size-full" style="background: {ext.theme300}"></div>
-							<div class="block size-full" style="background: {ext.theme600}"></div>
-							<div class="block size-full" style="background: {ext.theme900}"></div>
-							<div class="block size-full" style="background: {ext.system}"></div>
-							<div class="block size-full" style="background: {ext.text}"></div>
-						</div>
-					</button>
+	<div bind:this={scroller} class="mt-2 min-h-0 grow overflow-y-auto overscroll-contain px-3 pb-6">
+		<ul class="grid grid-cols-1 gap-0.5 lg:grid-cols-2">
+			{#each results as ext (ext.extensionId)}
+				<li><VsCard cardInfo={ext} /></li>
+			{/each}
+			{#if loading}
+				{#each Array(results.length ? 3 : 8) as _, i (i)}
+					<li><VsCard cardInfo={{ extensionId: `skeleton-${i}` } as VSExtension} /></li>
 				{/each}
+			{/if}
+		</ul>
+
+		{#if error}
+			<div class="flex flex-col items-center gap-3 px-6 py-10 text-center text-sm text-contrast/70">
+				Couldn't reach the VS Code marketplace.
+				<button type="button" class="ui-pill" onclick={() => load(results.length === 0)}>Try again</button>
 			</div>
-		{:else}
-			<div
-				id="contentbody"
-				class="grid h-fit grow grid-flow-row-dense grid-cols-2 justify-between gap-3 rounded-lg sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5"
-			>
-				{#if searching || searchResults === null}
-					{#each [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] as i (i)}
-						<div class="size-full overflow-hidden rounded-2xl bg-system-700">
-							<div class="block aspect-square h-full w-full bg-system-600"></div>
-						</div>
-					{/each}
-				{:else}
-					{#each searchResults!.results[0].extensions as ext (ext.extensionId)}
-						<div class="aspect-square h-fit w-full lg:w-full">
-							<VsCard cardInfo={ext} />
-						</div>
-					{/each}
-				{/if}
-			</div>
+		{:else if !loading && results.length === 0}
+			<p class="px-6 py-10 text-center text-sm text-contrast/60">No themes match “{query.trim()}”.</p>
+		{:else if !loading && !hasMore && results.length > 0}
+			<p class="py-6 text-center text-xs text-contrast/40">That's every theme.</p>
 		{/if}
+		<div bind:this={sentinel} class="h-px"></div>
 	</div>
 </div>

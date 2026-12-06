@@ -105,18 +105,33 @@ b {
  * lift, and a press-down active state. Keeping this in one place is what
  * makes buttons feel like a family instead of a grab bag.
  */
+@keyframes skeleton-pulse {
+	0%,
+	100% {
+		opacity: 1;
+	}
+	50% {
+		opacity: 0.45;
+	}
+}
+
+.skeleton {
+	animation: skeleton-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes reveal {
+	from {
+		opacity: 0;
+	}
+}
+
+.reveal {
+	animation: reveal 0.3s ease-out;
+}
+
 @layer components {
 	.ui-pill {
 		@apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-theme-600 px-5 py-2.5 text-sm font-semibold text-foreground shadow-light ring-1 ring-black/10 transition-all duration-200 hover:-translate-y-0.5 hover:ring-black/25 active:translate-y-0 active:shadow-dark-inset dark:ring-white/10 dark:hover:ring-white/25;
-	}
-
-	/*
-	 * Frosted frame around a social link's brand chip — the same surface
-	 * language as the hero photo frame (theme-tinted blur + hairline ring),
-	 * with a gentle tilt-and-lift on hover and a chip counter-tilt inside.
-	 */
-	.social-tile {
-		@apply relative flex aspect-square w-12 shrink-0 items-center justify-center rounded-2xl bg-theme-600/50 p-1.5 shadow-light ring-1 ring-black/10 backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 hover:rotate-2 hover:ring-black/25 active:translate-y-0 active:rotate-0 active:shadow-dark-inset dark:ring-white/10 dark:hover:ring-white/25;
 	}
 }
 

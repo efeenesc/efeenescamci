@@ -82,7 +82,7 @@
 				</div>
 			{/each}
 			<div
-				class="sticky bottom-0 right-0 z-50 max-h-0 self-end overflow-visible pb-16 transition-all"
+				class="sticky bottom-0 right-0 z-50 max-h-0 self-end overflow-visible pb-4 transition-all"
 			>
 				<button
 					onclick={toggleShowMore}

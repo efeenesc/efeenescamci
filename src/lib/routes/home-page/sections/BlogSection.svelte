@@ -1,147 +1,62 @@
 <script lang="ts">
-	import type { NormalCardInfo } from '@apptypes/card';
-	import { getNewBlogPostBriefs } from '@services/backend';
-	import NormalCard from '@components/NormalCard.svelte';
-	import ArrowDown from '@icons/ArrowDown.svelte';
-	import { heading } from '@stores/heading-toc';
 	import { onMount } from 'svelte';
-	import { goto } from '$app/navigation';
+	import { getNewBlogPostBriefs } from '@services/backend';
+	import SectionTitle from '@components/SectionTitle.svelte';
 
-	let showingMore = $state(false);
-	let blogs = $state<NormalCardInfo[]>([]);
-	let errorMessage = $state<string | undefined>(undefined);
-	const showCount = 3;
+	const SHOW = 4;
 
-	// Parity with the Angular ngOnInit: blog briefs are fetched client-side.
+	let posts = $state<BlogRoute[] | null>(null);
+	let failed = $state(false);
+	let expanded = $state(false);
+
+	const visible = $derived(posts ? (expanded ? posts : posts.slice(0, SHOW)) : []);
+
 	onMount(() => {
 		getNewBlogPostBriefs()
-			.then((data: BlogQueryResult) => {
-				blogs = data.briefs.map((d) => {
-					return {
-						id: d.id,
-						name: d.title,
-						desc: d.created_at,
-						source_url: '/blog/' + d.route
-					};
-				});
-			})
-			.catch((error: unknown) => {
-				errorMessage = 'Error fetching new blog post briefs';
-				console.error(error);
+			.then((data) => (posts = data.briefs))
+			.catch((err: unknown) => {
+				failed = true;
+				console.error(err);
 			});
 	});
-
-	function blogCardClicked(blog: BlogRoute) {
-		void goto('/blog/' + blog.route);
-	}
-
-	function keyPressed(event: KeyboardEvent, blog: BlogRoute) {
-		if (event.key === 'Enter') blogCardClicked(blog);
-	}
-
-	function toggleShowMore() {
-		showingMore = !showingMore;
-	}
 </script>
 
 <div class="flex w-full flex-col">
-	<h1
-		use:heading
-		class="mb-4 self-start text-xl font-extrabold text-foreground antialiased md:text-2xl lg:text-3xl"
-	>
-		Shorts
-	</h1>
+	<SectionTitle title="Shorts" />
+	<p class="text-contrast">Shorter posts and notes:</p>
 
-	<div class="z-[1] flex w-full flex-col justify-center gap-2 self-center">
-		<p>Shorter posts and notes:</p>
-
-		<div
-			class="mt-6 flex w-full flex-col items-center justify-center gap-2 self-center"
-		>
-			{#if blogs.length > 1}
-				{#each blogs.slice(0, showCount) as b (b.id)}
-					<div class="z-50 w-full">
-						<NormalCard info={b} />
-					</div>
-				{/each}
-				{#if blogs.length > showCount}
-					{#each blogs.slice(showCount) as exp, i (exp.name)}
-						<div
-							class="card-container w-full"
-							class:collapsed={!showingMore}
-							class:expanded={showingMore}
-							style="--delay: {i * 100}ms; --duration: {300 + i * 100}ms; --yPos: {-80 + i * 5}px; --scale: {1 - (i + 1) * 0.05}; --z-index: {40 - i}"
-						>
-							<NormalCard info={exp} />
-						</div>
-					{/each}
-					<div
-						class="sticky bottom-0 right-0 z-50 max-h-0 self-end overflow-visible pb-16 transition-all"
+	<ol class="mt-6 flex flex-col border-t border-black/10 dark:border-white/10">
+		{#if posts === null && !failed}
+			{#each Array(3) as _, i (i)}
+				<li class="flex items-center gap-4 border-b border-black/10 py-4 dark:border-white/10">
+					<span class="h-3 w-24 animate-pulse rounded bg-theme-600"></span>
+					<span class="h-4 grow animate-pulse rounded bg-theme-600"></span>
+				</li>
+			{/each}
+		{:else if failed}
+			<li class="py-6 text-sm text-contrast/60">Posts couldn't be loaded right now.</li>
+		{:else}
+			{#each visible as post (post.id)}
+				<li class="border-b border-black/10 dark:border-white/10">
+					<a
+						href="/blog/{post.route}"
+						class="group -mx-3 flex flex-col gap-1 rounded-xl px-3 py-4 transition-colors hover:bg-theme-600 sm:flex-row sm:items-baseline sm:gap-6"
 					>
-						<button
-							onclick={toggleShowMore}
-							class="ui-pill gap-2.5 !bg-theme-600/85 backdrop-blur-md"
+						<time class="w-28 shrink-0 font-mono text-xs text-contrast/50">{post.created_at}</time>
+						<span class="grow font-semibold text-contrast group-hover:text-foreground">{post.title}</span>
+						<span
+							class="hidden text-accent1 opacity-0 transition-all group-hover:translate-x-1 group-hover:opacity-100 sm:block"
+							aria-hidden="true">→</span
 						>
-							<ArrowDown
-								class="h-5 w-5 shrink-0 stroke-contrast transition-[rotate] duration-300"
-								style="rotate: {showingMore ? '180deg' : '0deg'}"
-							/>
-							{#if !showingMore}
-								Show {blogs.length - showCount} more
-							{:else}
-								Collapse
-							{/if}
-						</button>
-					</div>
-				{/if}
-			{/if}
-		</div>
-	</div>
+					</a>
+				</li>
+			{/each}
+		{/if}
+	</ol>
+
+	{#if posts && posts.length > SHOW}
+		<button type="button" class="ui-pill mt-4 self-start" onclick={() => (expanded = !expanded)}>
+			{expanded ? 'Show fewer' : `Show ${posts.length - SHOW} more`}
+		</button>
+	{/if}
 </div>
-
-<style>
-	/* Port of blog.component.css */
-	.card-container {
-		transition-property: max-height;
-		transition-duration: var(--duration, 400ms);
-		transition-timing-function: cubic-bezier(0.25, 0.46, 0.45, 0.94);
-		transition-delay: var(--delay, 0ms);
-	}
-
-	.card-container.collapsed {
-		max-height: 0px;
-		overflow: visible;
-		pointer-events: none;
-		z-index: var(--z-index, 0);
-	}
-
-	.card-container.expanded {
-		max-height: 200px;
-		overflow: visible;
-		z-index: var(--z-index, 0);
-	}
-
-	:global(.card) {
-		transition-property: transform;
-		transition-duration: var(--duration, 400ms);
-		transition-timing-function: cubic-bezier(0.25, 0.46, 0.45, 0.94);
-		transition-delay: var(--delay, 0ms);
-	}
-
-	.card-container.collapsed :global(.card) {
-		transform: translateY(var(--yPos, -120px)) scale(var(--scale, 1));
-	}
-
-	@media (max-width: 450px) {
-		.card-container.collapsed :global(.card) {
-			max-height: 100px;
-			overflow: hidden;
-			transform: translateY(calc(var(--yPos, -120px) + 20px))
-				scale(var(--scale, 1));
-		}
-	}
-
-	.card-container.expanded :global(.card) {
-		transform: translateY(0) scale(1);
-	}
-</style>
