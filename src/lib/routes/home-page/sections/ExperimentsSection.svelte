@@ -44,7 +44,7 @@
 			id: 0,
 			icon_url: '/logos/efeenescamci-logo.png',
 			name: 'efeenescamci',
-			desc: 'This website. Built using Angular and Go.',
+			desc: 'This website. Built with SvelteKit and Go.',
 			source_url: 'https://github.com/efeenesc/efeenescamci',
 			read_more: ''
 		}
@@ -58,16 +58,13 @@
 <div class="flex w-full flex-col">
 	<h1
 		use:heading
-		class="mb-4 self-start text-2xl font-extrabold text-accent1 antialiased md:text-3xl lg:text-4xl"
+		class="mb-4 self-start text-xl font-extrabold text-foreground antialiased md:text-2xl lg:text-3xl"
 	>
 		Experiments
 	</h1>
 
 	<div class="relative z-[1] w-full">
-		<p>
-			A few things from my vault of unfinished projects I thought were cool (and
-			barely finished) enough to put on here:
-		</p>
+		<p>A few side projects and tools I've built:</p>
 		<div class="mt-6 flex flex-col items-center justify-center gap-2 self-center">
 			{#each expCards.slice(0, showCount) as exp (exp.name)}
 				<div class="z-50 w-full">
@@ -89,10 +86,10 @@
 			>
 				<button
 					onclick={toggleShowMore}
-					class="flex h-fit flex-row items-center gap-3 self-end rounded-full bg-accent1/20 p-4 shadow-light backdrop-blur-md transition-all hover:bg-highlight-solid active:translate-y-1 active:shadow-dark-inset"
+					class="ui-pill gap-2.5 !bg-theme-600/85 backdrop-blur-md"
 				>
 					<ArrowDown
-						class="aspect-square h-fit w-6 stroke-contrast transition-[rotate] duration-300"
+						class="h-5 w-5 shrink-0 stroke-contrast transition-[rotate] duration-300"
 						style="rotate: {showingMore ? '180deg' : '0deg'}"
 					/>
 					{#if !showingMore}

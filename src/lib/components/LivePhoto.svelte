@@ -1,7 +1,6 @@
 <script lang="ts">
 	import gsap from 'gsap';
 	import { onDestroy } from 'svelte';
-	import LivePhotoIcon from '@icons/LivePhotoIcon.svelte';
 
 	interface Props {
 		mainPhotoUrl: string;
@@ -207,13 +206,6 @@
 				class="absolute inset-0 size-full rounded-3xl object-cover"
 			></video>
 		{/if}
-
-		<div
-			class="absolute left-1/2 top-2 z-20 flex -translate-x-1/2 gap-2 rounded-full bg-accent1/50 p-1 px-2 backdrop-blur"
-		>
-			<LivePhotoIcon class="aspect-square h-6 [&_path]:fill-white" />
-			<span class="text-white">LIVE</span>
-		</div>
 
 		{#if isLongPressing}
 			<div

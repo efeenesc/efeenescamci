@@ -3,15 +3,22 @@
 @tailwind utilities;
 
 :root {
-	--theme-900: #737163;
-	--theme-600: #c7c4a8;
-	--theme-300: #c7c4a8;
+	/*
+	 * First-paint fallbacks, synced with the built-in Beige Light scheme so
+	 * the SSR paint doesn't flash a foreign palette before the theme service
+	 * runs on the client.
+	 */
+	--theme-900: #ded8c4;
+	--theme-600: #e5dfca;
+	--theme-300: #eee8d2;
 	--foreground: #3d3929;
-	--accent1: #c8915e;
+	--accent1: #7a5c33;
 	--accent2: #4b4848;
 	--border1: #747474;
 	--contrast: #000000;
-	--highlight: #f3c092;
+	--inverse: #ffffff;
+	--highlight: #e39d837c;
+	--highlight-solid: #e39d83;
 
 	--light-system-900: #fafafa;
 	--light-system-700: #ebebeb;
@@ -24,24 +31,6 @@
 	--dark-system-600: #2c2c2e;
 	--dark-system-300: #616368;
 	--dark-system-200: #787b81;
-
-	--rainbow-bg: linear-gradient(
-		to right,
-		var(--accent1) 0%,
-		var(--accent1) 14.28%,
-		var(--accent2) 14.28%,
-		var(--accent2) 28.57%,
-		var(--theme-300) 28.57%,
-		var(--theme-300) 42.85%,
-		var(--theme-600) 42.85%,
-		var(--theme-600) 57.14%,
-		var(--theme-900) 57.14%,
-		var(--theme-900) 71.42%,
-		var(--system) 71.42%,
-		var(--system) 85.71%,
-		var(--foreground) 85.71%,
-		var(--foreground) 100%
-	);
 }
 
 [data-theme='light'] {
@@ -64,6 +53,16 @@ html,
 body {
 	height: 100%;
 	background-color: var(--theme-900);
+}
+
+/*
+ * One font everywhere. Set on the body (rather than relying on the
+ * #massive-container class) so overlays rendered outside that container —
+ * the theme modal, for instance — inherit Inter Tight too instead of
+ * falling back to the browser default.
+ */
+body {
+	@apply font-inter-tight;
 }
 
 ::-webkit-scrollbar {
@@ -95,82 +94,30 @@ body {
 small {
 	opacity: 60%;
 }
-.highlight-wrappable {
-	text-wrap: wrap;
-	display: inline;
-	background-color: var(--bg, var(--color, var(--accent2)));
-	background-size: 100% 100%;
-	mask-image: url('/brush.svg');
-	mask-size: 100% 100%;
-	padding: 0.2em 0.4em;
-	margin: -0.1em -0.2em;
-	line-height: 1.6em;
-	border-radius: 4px;
-	opacity: var(--opacity, 100%);
-	box-decoration-break: clone;
-	-webkit-box-decoration-break: clone;
-}
-.highlight-wrappable::before {
-	display: none;
-}
 b {
-	position: relative;
 	color: var(--color, var(--accent1));
 	text-wrap: nowrap;
 }
-b::before {
-	content: '';
-	position: absolute;
-	left: -2px;
-	top: 0;
-	width: calc(100% + 4px);
-	height: 105%;
-	z-index: -1;
-	opacity: var(--opacity, 30%);
-	background-color: var(--bg, var(--color, var(--accent2)));
-	mask-image: url('/brush.svg');
-	mask-size: 100% 100%;
-}
-b:nth-of-type(2n)::before {
-	left: -4px;
-	width: calc(100% + 8px);
-	height: 105%;
-	mask-image: url('/brush2.svg');
-}
-b:nth-of-type(3n)::before {
-	left: -4px;
-	width: calc(100% + 8px);
-	mask-image: url('/brush3.svg');
-}
 
-.top-bar-scrolled-down {
-	@apply bg-accent1/10 shadow-light;
-}
+/*
+ * One tactile language for every actionable chip on the site: a soft
+ * surface, a hairline ring so the edge reads against any theme, a hover
+ * lift, and a press-down active state. Keeping this in one place is what
+ * makes buttons feel like a family instead of a grab bag.
+ */
+@layer components {
+	.ui-pill {
+		@apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-theme-600 px-5 py-2.5 text-sm font-semibold text-foreground shadow-light ring-1 ring-black/10 transition-all duration-200 hover:-translate-y-0.5 hover:ring-black/25 active:translate-y-0 active:shadow-dark-inset dark:ring-white/10 dark:hover:ring-white/25;
+	}
 
-.hero-bg {
-	overflow: hidden;
-	background: radial-gradient(
-		99% 99% at 50% 50%,
-		var(--accent1) 0%,
-		var(--accent2) 100%
-	);
-}
-
-.hero-bg::after {
-	/* Animated repeating gradient overlay */
-	content: '';
-	position: absolute;
-	top: -50%;
-	left: -55%;
-	width: 175%;
-	height: 175%;
-	background: repeating-radial-gradient(
-		circle at 0% 0%,
-		theme('colors.theme-600 / 0.1') 95%,
-		theme('colors.theme-900 / 0.2') 100%
-	);
-	animation: drift 10s infinite steps(300, jump-both);
-	z-index: 0;
+	/*
+	 * Frosted frame around a social link's brand chip — the same surface
+	 * language as the hero photo frame (theme-tinted blur + hairline ring),
+	 * with a gentle tilt-and-lift on hover and a chip counter-tilt inside.
+	 */
+	.social-tile {
+		@apply relative flex aspect-square w-12 shrink-0 items-center justify-center rounded-2xl bg-theme-600/50 p-1.5 shadow-light ring-1 ring-black/10 backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 hover:rotate-2 hover:ring-black/25 active:translate-y-0 active:rotate-0 active:shadow-dark-inset dark:ring-white/10 dark:hover:ring-white/25;
+	}
 }
 
 .link-icon {
@@ -215,21 +162,12 @@ b:nth-of-type(3n)::before {
 	background-color: var(--color, var(--accent1));
 }
 
-@keyframes drift {
-	0% {
-		transform: translate(0, 0);
-	}
-	100% {
-		transform: translate(-5%, -5%);
-	}
-}
-
 /*
  * Port of the Angular MarkdownRendererComponent styles
  * (markdown-renderer.component.css), scoped under the `.markdown` root class.
  */
 .markdown {
-	@apply text-base text-contrast lg:text-xl;
+	@apply text-base text-contrast lg:text-lg;
 	text-wrap: pretty;
 	line-height: 1.5;
 	font-weight: 450;
@@ -245,30 +183,30 @@ b:nth-of-type(3n)::before {
 }
 
 .markdown h1 {
-	@apply !mb-4 mt-8 w-fit text-4xl font-extrabold text-foreground sm:text-5xl lg:text-6xl;
+	@apply !mb-4 mt-8 w-fit text-3xl font-extrabold text-foreground sm:text-4xl lg:text-5xl;
 }
 
 .markdown h2 {
-	@apply !mb-4 mt-8 w-fit text-xl font-bold text-accent1 md:text-3xl lg:text-4xl;
+	@apply !mb-4 mt-8 w-fit text-lg font-bold text-accent1 md:text-2xl lg:text-3xl;
 	--color: var(--accent1);
 }
 
 .markdown h3 {
-	@apply !mb-4 mt-8 w-fit text-lg font-bold text-accent2 md:text-2xl lg:text-3xl;
+	@apply !mb-4 mt-8 w-fit text-base font-bold text-accent2 md:text-xl lg:text-2xl;
 	--color: var(--accent2);
 }
 
 .markdown h4 {
-	@apply !mb-4 mt-8 w-fit text-base font-semibold text-foreground md:text-xl lg:text-2xl;
+	@apply !mb-4 mt-8 w-fit text-base font-semibold text-foreground md:text-lg lg:text-xl;
 	--color: var(--foreground);
 }
 
 .markdown h5 {
-	@apply w-fit text-xl font-bold lg:text-2xl;
+	@apply w-fit text-lg font-bold lg:text-xl;
 }
 
 .markdown h6 {
-	@apply w-fit text-lg lg:text-xl;
+	@apply w-fit text-base lg:text-lg;
 }
 
 .markdown img {
@@ -343,5 +281,21 @@ b:nth-of-type(3n)::before {
 @media (prefers-color-scheme: light) {
 	.markdown a {
 		text-decoration-color: inherit;
+	}
+}
+
+/*
+ * Accessibility: respect prefers-reduced-motion by flattening CSS
+ * transitions and animations. The ripple canvas and the gsap-driven
+ * interactions guard separately on the JS side.
+ */
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
 	}
 }

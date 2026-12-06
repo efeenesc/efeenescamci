@@ -61,7 +61,7 @@
 <div class="flex min-h-screen flex-col justify-center gap-2">
 	<div class="flex flex-1 flex-col text-foreground transition-colors">
 		<MarkdownRenderer
-			class="markdown inline-block text-wrap !text-base md:!text-lg lg:!text-lg"
+			class="markdown mx-auto inline-block max-w-[75ch] text-wrap !text-base md:!text-lg lg:!text-lg"
 			parsedContent={markdownNode}
 		/>
 	</div>

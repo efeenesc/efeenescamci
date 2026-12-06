@@ -7,6 +7,11 @@ import { ScopeFinder } from '@classes/scopefinder';
 import { ColorScheme } from '@classes/colorscheme';
 import type { ThemeColors, ThemeType } from '@classes/colorscheme';
 import { localStorageService } from './local-storage';
+import {
+	THEME_COOKIE,
+	serializeTheme,
+	themeCookieAttributes
+} from './theme-cookie';
 import type { ThemeMetadata, ThemePackage } from '@apptypes/vs/manifest';
 
 export type IconDownloadConfig = 'none' | 'small' | 'large';
@@ -415,6 +420,16 @@ export function changeColorVariables(cs: ColorScheme) {
 	);
 	document.documentElement.setAttribute('data-theme', cs.theme);
 
+	// Mirror the theme into a cookie so the server can render the same
+	// palette into the SSR HTML bytes (theme-cookie.ts + the root layout's
+	// load). Best-effort: a failed write only costs SSR fidelity, since the
+	// pre-paint script in app.html reads localStorage first anyway.
+	try {
+		document.cookie = `${THEME_COOKIE}=${encodeURIComponent(serializeTheme(cs))}; ${themeCookieAttributes()}`;
+	} catch {
+		// Ignore cookie write failures (e.g. storage disabled).
+	}
+
 	saveToLocalStorage(cs);
 }
 
@@ -440,7 +455,7 @@ export function setDefaultColorScheme(
 			theme600: '#e5dfca',
 			theme300: '#eee8d2',
 			text: '#3d3929',
-			accent1: '#ad8b63',
+			accent1: '#7a5c33',
 			accent2: '#4b4848',
 			border1: '#747474',
 			contrast: '#000000',

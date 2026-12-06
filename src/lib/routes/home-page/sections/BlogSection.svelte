@@ -47,13 +47,13 @@
 <div class="flex w-full flex-col">
 	<h1
 		use:heading
-		class="mb-4 self-start text-2xl font-extrabold text-accent1 md:text-3xl lg:text-4xl"
+		class="mb-4 self-start text-xl font-extrabold text-foreground antialiased md:text-2xl lg:text-3xl"
 	>
 		Shorts
 	</h1>
 
 	<div class="z-[1] flex w-full flex-col justify-center gap-2 self-center">
-		<p>Blog-like posts too short to be called blog posts:</p>
+		<p>Shorter posts and notes:</p>
 
 		<div
 			class="mt-6 flex w-full flex-col items-center justify-center gap-2 self-center"
@@ -80,10 +80,10 @@
 					>
 						<button
 							onclick={toggleShowMore}
-							class="flex h-fit flex-row items-center gap-3 self-end rounded-full bg-accent1/20 p-4 shadow-light backdrop-blur-md transition-all hover:bg-highlight-solid active:translate-y-1 active:shadow-dark-inset"
+							class="ui-pill gap-2.5 !bg-theme-600/85 backdrop-blur-md"
 						>
 							<ArrowDown
-								class="aspect-square h-fit w-6 stroke-contrast transition-[rotate] duration-300"
+								class="h-5 w-5 shrink-0 stroke-contrast transition-[rotate] duration-300"
 								style="rotate: {showingMore ? '180deg' : '0deg'}"
 							/>
 							{#if !showingMore}

@@ -102,7 +102,7 @@
 
 <div
 	bind:this={vsSearch}
-	class="flex w-fit cursor-pointer select-none flex-row gap-2 {className}"
+	class="flex w-fit cursor-pointer select-none flex-row gap-2.5 {className}"
 	tabindex="0"
 	onkeydown={keyPressed}
 	onclick={cardClicked}
@@ -119,16 +119,21 @@
 		{:else}
 			<div
 				id="theme_icon"
-				class="pointer-events-none aspect-square h-full w-full select-none rounded-full bg-system-600 bg-none object-contain p-4"
+				class="pointer-events-none aspect-square h-full w-full select-none rounded-full bg-system-600 bg-none object-contain p-1.5"
 			>
 				<MissingIcon class="aspect-square h-full w-full stroke-contrast opacity-60" />
 			</div>
 		{/if}
 	</div>
 	<div class="z-20 flex h-full flex-col justify-center overflow-visible">
-		<span bind:this={vsThemeName} class="relative text-ellipsis text-nowrap font-bold">
+		<span
+			bind:this={vsThemeName}
+			class="relative text-base font-semibold leading-tight text-ellipsis text-nowrap"
+		>
 			{themeName}
 		</span>
-		<span bind:this={vsThemeAuthor} class="opacity-100">{themeAuthor}</span>
+		<span bind:this={vsThemeAuthor} class="text-xs leading-tight opacity-100"
+			>{themeAuthor}</span
+		>
 	</div>
 </div>

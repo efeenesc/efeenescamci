@@ -1,6 +1,7 @@
 <script lang="ts">
 	import gsap from 'gsap';
 	import { onMount, onDestroy } from 'svelte';
+	import { browser } from '$app/environment';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { windowService, type WindowSize } from '@services/window';
@@ -20,6 +21,11 @@
 	let mobileMode = $state(false);
 	let applyBackground = $state(false);
 	let applyBackgroundBlur = $state(false);
+
+	// The bar ships in the SSR bytes (so the logo is visible and the layout
+	// never jumps when JS lands), but stays inert until the client takes over
+	// — "visible, yet not interactable when JS isn't present".
+	let uiReady = $state(false);
 
 	let minScrollY = 0;
 	let maxScrollY = 200;
@@ -86,8 +92,11 @@
 	}
 
 	function playNewTopBarAnimation(progress: number) {
+		// Rest height is 7vh (5 + 2 at progress 1), shrinking to 5vh once
+		// the user scrolls past the hero. Keep in sync with the h-[7vh]
+		// classes on the bar and its spacer, and the hero's -translate-y.
 		const baseHeight = 5;
-		const extraHeight = progress * 5;
+		const extraHeight = progress * 2;
 		const finalHeight = baseHeight + extraHeight;
 		const newHeight = finalHeight + 'vh';
 
@@ -113,22 +122,20 @@
 	}
 
 	function unbindOnMouseClickEvents() {
+		// onDestroy also fires at the end of SSR rendering, where window
+		// doesn't exist — and no listeners were ever bound server-side.
+		if (!browser) return;
 		window.removeEventListener('mousemove', drag);
 		window.removeEventListener('touchmove', drag);
 		window.removeEventListener('mouseup', stopDragging);
 		window.removeEventListener('touchend', stopDragging);
 	}
 
-	function applyPlaceholderHeight() {
-		if (!placeholder || !sitelogo) return;
+	function recordPlaceholderPosition() {
+		if (!placeholder) return;
 
 		const { x, y, height, width } = placeholder.getBoundingClientRect();
 		initialPos = { x, y, h: height, w: width, offset: { x: 0, y: 0 } };
-
-		// Position SVG absolutely within the container instead of fixed
-		sitelogo.style.left = x + 'px';
-		sitelogo.style.top = y + 'px';
-		sitelogo.style.height = height + 'px';
 	}
 
 	function getDragPosition(
@@ -252,7 +259,7 @@
 		unsubs.push(
 			windowService.sizeObservable.subscribe((newWndSize) => {
 				setTopBarMode(newWndSize);
-				applyPlaceholderHeight();
+				recordPlaceholderPosition();
 			})
 		);
 
@@ -265,8 +272,11 @@
 
 		setTopBarMode(windowService.getWindowSize());
 
-		// Initialize logo positioning
-		applyPlaceholderHeight();
+		// Cache the drag reference rect (the logo's placement is pure CSS now)
+		recordPlaceholderPosition();
+
+		// Hydration complete: the bar's controls become interactable.
+		uiReady = true;
 
 		return () => {
 			unsubs.forEach((un) => un());
@@ -290,50 +300,79 @@
 	});
 </script>
 
-<div class="h-[10vh] w-full"></div>
-<div
-	id="topbar"
-	bind:this={topbar}
-	class="fixed left-1/2 top-0 z-10 my-1 ml-[-50%] mt-2 flex h-[10vh] w-full justify-center px-2 text-inverse"
->
-	<div class="flex size-full justify-between px-1 xs:w-4/5 md:w-3/5 lg:w-1/2 xl:w-2/5">
+<!--
+	Ships in the SSR bytes so the logo is visible immediately and the 7vh
+	spacer reserves its space before hydration (no layout jump). inert until
+	the client mounts: the bar renders, but its controls ignore input until
+	JS is actually there to handle it.
+-->
+<div inert={!uiReady}>
+	<div class="h-[7vh] w-full"></div>
+	<div
+		id="topbar"
+		bind:this={topbar}
+		class="fixed left-1/2 top-0 z-10 my-1 ml-[-50%] mt-2 flex h-[7vh] w-full text-inverse"
+	>
+		<!--
+			Same width recipe as #main (the content grid's center column,
+			capped at max-w-3xl): logo and indicator land on the same
+			vertical lines as the page content at every breakpoint.
+		-->
 		<div
-			bind:this={placeholder}
-			class="block aspect-square h-full w-auto rounded-full"
-		></div>
-		<div
-			bind:this={sitelogo}
-			onmousedown={startDragging}
-			onpointerdown={startDragging}
-			onmouseover={onMouseOver}
-			onmouseleave={restoreLogoPos}
-			onclick={onClick}
-			onfocus={onMouseOver}
-			onkeydown={keyPressed}
-			tabindex="0"
-			class="fixed aspect-square w-fit touch-none select-none rounded-full bg-theme-600 fill-black p-1 shadow-light hover:cursor-pointer focus:outline-0 focus-visible:outline-1 dark:fill-white"
+			class="relative mx-auto flex size-full max-w-3xl items-center justify-between px-3 xs:w-[80%] md:w-[60%] lg:w-[50%] xl:w-[40%]"
 		>
-			<SiteLogo />
-		</div>
+			<div
+				bind:this={placeholder}
+				class="block aspect-square h-full w-auto rounded-full"
+			></div>
+			<!--
+				The badge keeps a thin ring so its edge stays readable against
+				the ripple texture (and against the page background once
+				scrolled), instead of melting into the hero surface.
+				Positioned with pure CSS over the placeholder (same box), so
+				it is correctly placed in the very first SSR frame — no JS
+				needed for geometry. The scroll tween still animates its
+				height; gsap transforms (drag/click/hover) compose on top.
+			-->
+			<div
+				bind:this={sitelogo}
+				onmousedown={startDragging}
+				onpointerdown={startDragging}
+				onmouseover={onMouseOver}
+				onmouseleave={restoreLogoPos}
+				onclick={onClick}
+				onfocus={onMouseOver}
+				onkeydown={keyPressed}
+				tabindex="0"
+				class="absolute left-3 top-0 aspect-square h-[7vh] touch-none select-none rounded-full bg-theme-600 fill-black p-1 ring-1 ring-black/10 shadow-light hover:cursor-pointer focus:outline-0 focus-visible:outline-1 dark:fill-white dark:ring-white/10"
+			>
+				<SiteLogo />
+			</div>
 
 		{#if mobileMode}
 			<div class="h-full w-fit max-w-fit transition-all">
 				<MiniToc
-					class="flex w-min overflow-hidden rounded-full bg-theme-600 shadow-light"
+					class="flex w-min overflow-hidden rounded-full bg-theme-600 ring-1 ring-black/10 shadow-light dark:ring-white/10"
 					show={applyBackground}
 				/>
 			</div>
 		{/if}
 
+		<!--
+			The theme indicator keeps a readable fixed height instead of
+			stretching to the (animated) bar height: big enough for the
+			theme name to scan at a glance, at rest and while scrolling.
+		-->
 		<div
-			class="mr-1 h-full rounded-full bg-theme-600 pr-4 shadow-light transition-[transform] hover:scale-105 active:scale-95 [&_span]:text-contrast"
+			class="flex h-11 items-center self-center rounded-full bg-theme-600 p-1 pl-1.5 pr-4 text-sm text-contrast ring-1 ring-black/10 shadow-light transition-transform hover:scale-105 active:scale-95 sm:h-12 dark:ring-white/10"
 			use:correctOverflow={{ padBy: 11 }}
 		>
 			<VsSearch
-				class="flex h-full w-fit text-white"
+				class="flex h-full w-fit items-center"
 				animationSeekAt={topbarScrollProgress}
 				onClicked={emitThemeBarClickedEvent}
 			/>
 		</div>
 	</div>
+</div>
 </div>

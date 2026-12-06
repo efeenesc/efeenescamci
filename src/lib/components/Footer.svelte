@@ -1,38 +1,47 @@
-<div class="mt-24 flex w-full flex-col">
-	<div class="w-full">
-		<div
-			class="z-10 mx-auto flex size-full flex-col items-end justify-end py-6 text-contrast"
-		>
+<div class="mt-20 w-full">
+	<div
+		class="flex flex-col items-center gap-6 border-t border-black/5 py-8 text-contrast sm:flex-row sm:justify-between dark:border-white/10"
+	>
+		<p class="max-w-md text-center text-sm opacity-70 sm:text-left">
 			All rights of themes available for use on this website go to their
 			rightful owners.
-			<div class="mt-2 flex gap-3">
-				<a
-					class="relative block aspect-square w-12 overflow-hidden rounded-xl bg-gradient-to-tl from-neutral-800 to-neutral-900 object-contain p-3 shadow-light transition-all after:absolute after:left-0 after:top-0 after:block after:size-full after:rounded-xl after:shadow-light after:transition-opacity hover:scale-105 hover:from-neutral-800 hover:via-neutral-900 hover:to-neutral-900 active:translate-y-1 active:scale-100 active:shadow-dark-inset active:after:opacity-0"
-					href="https://github.com/efeenesc"
-					target="_blank"
-					><img
-						class="pointer-events-none select-none object-contain"
+		</p>
+
+		<div class="flex gap-3">
+			<a class="social-tile group" href="https://github.com/efeenesc" target="_blank">
+				<span
+					class="flex size-full items-center justify-center rounded-xl bg-gradient-to-tl from-neutral-800 to-neutral-900 p-1.5 transition-transform duration-200 group-hover:-rotate-3 group-hover:scale-110"
+				>
+					<img
+						class="pointer-events-none size-full select-none object-contain"
 						src="/github-mark-white.png"
 						alt="GitHub"
-				/></a>
-				<a
-					class="relative block aspect-square w-12 overflow-hidden rounded-xl bg-gradient-to-tl from-[#0a66c2] to-blue-400 object-contain p-2 shadow-light transition-all after:absolute after:left-0 after:top-0 after:block after:size-full after:rounded-xl after:shadow-light after:transition-opacity hover:scale-105 hover:from-[#0a66c2] hover:via-[#0a66c2] hover:to-blue-400 active:translate-y-1 active:scale-100 active:shadow-dark-inset active:after:opacity-0"
-					href="https://linkedin.com/in/efeenescamci"
-					target="_blank"
-					><img
-						class="pointer-events-none select-none object-contain"
+					/>
+				</span>
+			</a>
+			<a
+				class="social-tile group"
+				href="https://linkedin.com/in/efeenescamci"
+				target="_blank"
+			>
+				<span
+					class="flex size-full items-center justify-center rounded-xl bg-gradient-to-tl from-[#0a66c2] to-blue-400 p-1.5 transition-transform duration-200 group-hover:-rotate-3 group-hover:scale-110"
+				>
+					<img
+						class="pointer-events-none size-full select-none object-contain"
 						src="/InBug-White-Inverse.png"
 						alt="LinkedIn"
-				/></a>
-				<a
-					class="relative block aspect-square w-12 rounded-xl bg-gradient-to-tl from-theme-300 to-theme-900 object-contain p-3 shadow-lg transition-all after:absolute after:left-0 after:top-0 after:block after:size-full after:rounded-xl after:shadow-light after:transition-opacity hover:scale-105 hover:from-theme-300 hover:via-theme-300 hover:to-theme-900 active:translate-y-1 active:scale-100 active:shadow-dark-inset active:after:opacity-0"
-					href="mailto:hello@efeenescamci.com"
-					target="_blank"
+					/>
+				</span>
+			</a>
+			<a class="social-tile group" href="mailto:hello@efeenescamci.com" target="_blank">
+				<span
+					class="flex size-full items-center justify-center rounded-xl bg-gradient-to-tl from-theme-300 to-theme-900 p-2 transition-transform duration-200 group-hover:-rotate-3 group-hover:scale-110"
 				>
 					<svg
 						viewBox="0 0 24 24"
 						fill="none"
-						class="stroke-contrast"
+						class="size-full stroke-contrast"
 						xmlns="http://www.w3.org/2000/svg"
 					>
 						<path
@@ -48,20 +57,8 @@
 							stroke-linejoin="round"
 						/>
 					</svg>
-				</a>
-			</div>
+				</span>
+			</a>
 		</div>
 	</div>
 </div>
-
-<style>
-	.test {
-		width: 100%;
-		height: 100%;
-		position: absolute;
-		top: 0%;
-		transform-origin: top;
-		background: var(--rainbow-bg);
-		transform: rotateX(1deg);
-	}
-</style>

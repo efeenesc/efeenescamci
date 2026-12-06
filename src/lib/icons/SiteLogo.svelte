@@ -6,7 +6,7 @@
 <svg {...restProps}
 	viewBox="12.924 12.924 75.152 75.152"
 	xmlns="http://www.w3.org/2000/svg"
-	class="aspect-square w-auto transition-colors duration-500"
+	class="h-full w-full transition-colors duration-500"
 >
 	<path
 		fill-rule="evenodd"

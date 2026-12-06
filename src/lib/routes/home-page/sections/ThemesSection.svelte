@@ -95,7 +95,7 @@
 >
 	<h1
 		use:heading
-		class="mb-4 self-start text-2xl font-extrabold text-accent1 md:text-3xl lg:text-4xl"
+		class="mb-4 self-start text-xl font-extrabold text-foreground antialiased md:text-2xl lg:text-3xl"
 	>
 		Themes
 	</h1>

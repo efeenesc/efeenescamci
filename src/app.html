@@ -2,6 +2,98 @@
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
+		<!--
+			Pre-paint theme application. Runs synchronously before the first
+			paint so a returning visitor never sees the default Beige Light
+			scheme flash before their saved theme lands. Priority:
+			  1. the theme service's localStorage record ('theme_val')
+			  2. the SSR cookie mirror ('vs_theme', written by vs-theme.ts)
+			  3. the OS color scheme preference (Beige Dark if dark)
+			The mapping below mirrors changeColorVariables() in
+			src/lib/services/vs-theme.ts — keep the two in sync. The Beige
+			Dark fallback values below mirror setDefaultColorScheme() there.
+		-->
+		<script>
+			(function () {
+				try {
+					var cs = null;
+					try {
+						cs = JSON.parse(window.localStorage.getItem('theme_val'));
+					} catch (e) {}
+					if (!cs || (cs.theme !== 'light' && cs.theme !== 'dark')) {
+						cs = null;
+						var m = document.cookie.match(/(?:^|;\s*)vs_theme=([^;]*)/);
+						if (m) {
+							try {
+								cs = JSON.parse(decodeURIComponent(m[1]));
+							} catch (e) {}
+						}
+						if (!cs || (cs.theme !== 'light' && cs.theme !== 'dark')) cs = null;
+					}
+
+					var root = document.documentElement;
+
+					if (!cs) {
+						// No saved theme: follow the OS. Light is already the
+						// :root default in app.css; dark needs the Beige Dark
+						// palette applied explicitly.
+						var prefersDark =
+							window.matchMedia &&
+							window.matchMedia('(prefers-color-scheme: dark)').matches;
+						root.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
+						if (!prefersDark) return;
+						cs = {
+							theme: 'dark',
+							theme900: '#2d2c29',
+							theme600: '#403f3a',
+							theme300: '#53514b',
+							text: '#e5e5e2',
+							accent1: '#d97757',
+							accent2: '#594a9b',
+							border1: '#414141',
+							contrast: '#ffffff',
+							inverse: '#000000',
+							highlight: '#735a457c',
+							highlight_solid: '#735a45',
+							system: '#0d0d0d'
+						};
+					}
+
+					function set(name, value) {
+						if (typeof value === 'string' && value) {
+							root.style.setProperty(name, value);
+						}
+					}
+
+					set('--theme-900', cs.theme900);
+					set('--theme-600', cs.theme600);
+					set('--theme-300', cs.theme300);
+					set('--foreground', cs.text);
+					// Same accent fallback as changeColorVariables(): an accent
+					// identical to the text color would be invisible, so the
+					// secondary accent steps in.
+					set(
+						'--accent1',
+						cs.accent1 === cs.text ? cs.accent2 || cs.accent1 : cs.accent1
+					);
+					set('--accent2', cs.accent2);
+					set('--border1', cs.border1);
+					set('--contrast', cs.contrast);
+					set('--inverse', cs.inverse);
+					set('--highlight', cs.highlight);
+					set('--highlight-solid', cs.highlight_solid);
+					if (cs.theme900 && cs.system) {
+						root.style.setProperty(
+							'--system',
+							'color-mix(in srgb, ' + cs.theme900 + ' 50%, ' + cs.system + ' 50%)'
+						);
+					}
+					root.setAttribute('data-theme', cs.theme);
+				} catch (e) {
+					/* Theme application is best-effort; defaults remain. */
+				}
+			})();
+		</script>
 		<link rel="icon" href="%sveltekit.assets%/favicon.ico" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta property="og:title" content="Efe Enes Çamcı" />
