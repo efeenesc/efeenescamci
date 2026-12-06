@@ -38,6 +38,11 @@ let dPlistParse: ((input: string | ArrayBuffer) => unknown) | undefined; // Dyna
 
 export const activeThemeVariantName = writable<string>('');
 
+/** Marketplace extension ID of the applied theme; '' for the built-in Beige. */
+export const activeThemeId = writable<string>(
+	browser ? (localStorageService.get('theme_id') ?? '') : ''
+);
+
 /**
  * Initializes the service from localStorage. Call once on the client (e.g. in
  * the root layout's onMount). Restores the active theme variant name if present.
@@ -54,7 +59,8 @@ export function initVsThemeService(): void {
  */
 export async function getFilteredResults(
 	requestedFilter: vst.VSFilterBody,
-	downloadIcons: IconDownloadConfig = 'none'
+	downloadIcons: IconDownloadConfig = 'none',
+	signal?: AbortSignal
 ): Promise<vst.VSResultBody | null> {
 	const postBody = JSON.stringify(requestedFilter);
 
@@ -66,7 +72,8 @@ export async function getFilteredResults(
 				'Content-Type': 'application/json',
 				accept: 'application/json;api-version=3.0-preview.1'
 			},
-			body: postBody
+			body: postBody,
+			signal
 		}
 	);
 
@@ -79,6 +86,8 @@ export async function getFilteredResults(
 			}
 		}
 	}
+
+	if (!finalObj.results?.[0]) return finalObj;
 
 	finalObj.results[0].extensions = finalObj.results[0].extensions.filter(
 		(ext) =>
@@ -148,7 +157,8 @@ export async function getPackageFile(
  */
 export async function changeTheme(
 	ext: vst.VSExtension,
-	progress?: (loaded: number, total: number) => void
+	progress?: (loaded: number, total: number) => void,
+	signal?: AbortSignal
 ) {
 	const fileArray = ext.versions[0].files;
 	const pkglink: string = fileArray.find(
@@ -157,7 +167,7 @@ export async function changeTheme(
 	)!
 		.source;
 
-	const zip = await getPackageFile(pkglink, progress);
+	const zip = await getPackageFile(pkglink, progress, signal);
 
 	const packagemanifest = await zip.files['extension/package.json'].async(
 		'string'
@@ -189,8 +199,67 @@ export async function changeTheme(
 	};
 
 	const themes = await readThemes(pkg_themes, zip);
+	if (signal?.aborted) throw new Error('Theme change aborted');
 	changeColorVariables(themes[0]);
 	setThemeInternal(themeInfo, themes[0].name, themes);
+}
+
+export type ThemeApplyState =
+	| { status: 'idle' }
+	| { status: 'applying'; extensionId: string; progress: number }
+	| { status: 'error'; extensionId: string };
+
+/** The one theme download in flight. Starting another cancels it. */
+export const themeApplyState = writable<ThemeApplyState>({ status: 'idle' });
+
+let applyController: AbortController | null = null;
+
+export async function applyExtensionTheme(ext: vst.VSExtension): Promise<void> {
+	applyController?.abort();
+	const controller = new AbortController();
+	applyController = controller;
+	const id = ext.extensionId;
+
+	themeApplyState.set({ status: 'applying', extensionId: id, progress: 0 });
+	try {
+		await changeTheme(
+			ext,
+			(loaded, total) => {
+				if (controller.signal.aborted) return;
+				themeApplyState.set({
+					status: 'applying',
+					extensionId: id,
+					progress: Math.min(99, Math.round((loaded / total) * 100))
+				});
+			},
+			controller.signal
+		);
+		if (applyController === controller) themeApplyState.set({ status: 'idle' });
+	} catch (err) {
+		if (controller.signal.aborted) return;
+		console.error('Failed to apply theme', err);
+		if (applyController === controller) themeApplyState.set({ status: 'error', extensionId: id });
+	} finally {
+		if (applyController === controller) applyController = null;
+	}
+}
+
+export function cancelThemeApply(): void {
+	applyController?.abort();
+	applyController = null;
+	themeApplyState.set({ status: 'idle' });
+}
+
+export function marketplaceIconUrl(ext: vst.VSExtension): string | null {
+	return (
+		ext.versions?.[0]?.files?.find(
+			(f) => f.assetType === 'Microsoft.VisualStudio.Services.Icons.Default'
+		)?.source ?? null
+	);
+}
+
+export function extensionStatistic(ext: vst.VSExtension, name: string): number | undefined {
+	return ext.statistics?.find((s) => s.statisticName === name)?.value;
 }
 
 /**
@@ -206,6 +275,7 @@ export function setThemeInternal(
 	localStorageService.set('theme_id', info.themeId);
 	localStorageService.set('theme_icon', info.themeIcon ?? '');
 	localStorageService.set('theme_variant', newVariantName);
+	activeThemeId.set(info.themeId);
 
 	if (themes) {
 		localStorageService.set('themes', JSON.stringify(themes));
@@ -227,7 +297,7 @@ async function readThemes(
 ): Promise<ColorScheme[]> {
 	const themePalettes: ColorScheme[] = await Promise.all(
 		themesList.map(async (theme) => {
-			const colorTheme = theme.uiTheme === 'vs-dark' ? 'dark' : 'light';
+			const colorTheme = theme.uiTheme === 'vs-dark' || theme.uiTheme === 'hc-black' ? 'dark' : 'light';
 
 			const themeFile = await zip.files[
 				`extension${theme.path.slice(1)}` // Discard the . at the start of a path, e.g.: ./themes/1.json

@@ -80,8 +80,8 @@
 			return;
 		}
 
-		topbarScrollProgress = newProgress;
 		lastProgress = newProgress;
+		topbarScrollProgress = newProgress;
 		playNewTopBarAnimation(newProgress);
 	}
 
@@ -311,6 +311,7 @@
 	<div
 		id="topbar"
 		bind:this={topbar}
+		use:correctOverflow={{ usePadding: true }}
 		class="fixed left-1/2 top-0 z-10 my-1 ml-[-50%] mt-2 flex h-[7vh] w-full text-inverse"
 	>
 		<!--
@@ -319,7 +320,7 @@
 			vertical lines as the page content at every breakpoint.
 		-->
 		<div
-			class="relative mx-auto flex size-full max-w-3xl items-center justify-between px-3 xs:w-[80%] md:w-[60%] lg:w-[50%] xl:w-[40%]"
+			class="relative mx-auto flex size-full max-w-3xl items-center justify-between gap-2 px-3 xs:w-[80%] md:w-[60%] lg:w-[50%] xl:w-[40%]"
 		>
 			<div
 				bind:this={placeholder}
@@ -350,7 +351,7 @@
 			</div>
 
 		{#if mobileMode}
-			<div class="h-full w-fit max-w-fit transition-all">
+			<div class="h-full w-fit max-w-fit shrink-0 transition-all">
 				<MiniToc
 					class="flex w-min overflow-hidden rounded-full bg-theme-600 ring-1 ring-black/10 shadow-light dark:ring-white/10"
 					show={applyBackground}
@@ -358,20 +359,8 @@
 			</div>
 		{/if}
 
-		<!--
-			The theme indicator keeps a readable fixed height instead of
-			stretching to the (animated) bar height: big enough for the
-			theme name to scan at a glance, at rest and while scrolling.
-		-->
-		<div
-			class="flex h-11 items-center self-center rounded-full bg-theme-600 p-1 pl-1.5 pr-4 text-sm text-contrast ring-1 ring-black/10 shadow-light transition-transform hover:scale-105 active:scale-95 sm:h-12 dark:ring-white/10"
-			use:correctOverflow={{ padBy: 11 }}
-		>
-			<VsSearch
-				class="flex h-full w-fit items-center"
-				animationSeekAt={topbarScrollProgress}
-				onClicked={emitThemeBarClickedEvent}
-			/>
+		<div class="flex min-w-0 justify-end self-center">
+			<VsSearch onClicked={emitThemeBarClickedEvent} progress={topbarScrollProgress} />
 		</div>
 	</div>
 </div>

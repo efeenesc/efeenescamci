@@ -1,139 +1,61 @@
 <script lang="ts">
-	import gsap from 'gsap';
 	import { onMount } from 'svelte';
 	import { localStorageService } from '@services/local-storage';
 	import MissingIcon from '@icons/MissingIcon.svelte';
 
-	let {
-		animationSeekAt = 0,
-		onClicked,
-		class: className = ''
-	}: {
-		animationSeekAt?: number;
-		onClicked?: () => void;
-		class?: string;
-	} = $props();
-
-	let vsSearch = $state<HTMLDivElement>();
-	let vsThemeAuthor = $state<HTMLSpanElement>();
-	let vsThemeName = $state<HTMLSpanElement>();
+	let { onClicked, progress = 1 }: { onClicked?: () => void; progress?: number } = $props();
 
 	let themeName = $state<string | null>(null);
 	let themeAuthor = $state<string | null>(null);
 	let themeIcon = $state<string | null>(null);
 
-	let valueChangesUnsub: (() => void) | undefined;
-
-	function restoreThemeInformation() {
-		themeAuthor = localStorageService.get('theme_author');
-		themeName = localStorageService.get('theme_name');
-		const icon = localStorageService.get('theme_icon');
-		if (!icon) return;
-
-		if (icon.startsWith('data:image')) {
-			themeIcon = icon;
-		} else {
-			themeIcon = 'data:image/png;base64,' + icon;
-		}
+	function toIconSrc(icon: string | null) {
+		if (!icon || !icon.trim()) return null;
+		return icon.startsWith('data:image') ? icon : 'data:image/png;base64,' + icon;
 	}
-
-	function cardClicked() {
-		onClicked?.();
-	}
-
-	function keyPressed(event: KeyboardEvent) {
-		if (event.key === 'Enter') cardClicked();
-	}
-
-	function playScrollAnimation(progress: number) {
-		if (!vsThemeAuthor || !vsThemeName) return;
-
-		gsap.to(vsThemeAuthor, {
-			opacity: progress,
-			duration: 0.01,
-			ease: 'none',
-			force3D: true
-		});
-
-		const translateY = (1 - progress) * 50;
-
-		gsap.to(vsThemeName, {
-			y: translateY + '%',
-			duration: 0.01,
-			ease: 'none',
-			force3D: true,
-			transformOrigin: 'center top'
-		});
-	}
-
-	// Port of the Angular effect(): replay the scroll animation on progress change
-	$effect(() => {
-		playScrollAnimation(animationSeekAt);
-	});
 
 	onMount(() => {
-		restoreThemeInformation();
-		valueChangesUnsub = localStorageService.valueChanges.subscribe((obj) => {
-			if (!obj) return;
-			switch (obj.key) {
-				case 'theme_author':
-					themeAuthor = obj.value;
-					break;
+		themeName = localStorageService.get('theme_name');
+		themeAuthor = localStorageService.get('theme_author');
+		themeIcon = toIconSrc(localStorageService.get('theme_icon'));
 
-				case 'theme_name':
-					themeName = obj.value;
-					break;
-
-				case 'theme_icon':
-					if (obj.value.trim() === '') {
-						themeIcon = null;
-					} else if (obj.value.startsWith('data:image')) {
-						themeIcon = obj.value;
-					} else {
-						themeIcon = 'data:image/png;base64,' + obj.value;
-					}
-					break;
-			}
+		return localStorageService.valueChanges.subscribe((change) => {
+			if (!change) return;
+			if (change.key === 'theme_name') themeName = change.value;
+			if (change.key === 'theme_author') themeAuthor = change.value;
+			if (change.key === 'theme_icon') themeIcon = toIconSrc(change.value);
 		});
-
-		return () => valueChangesUnsub?.();
 	});
 </script>
 
-<div
-	bind:this={vsSearch}
-	class="flex w-fit cursor-pointer select-none flex-row gap-2.5 {className}"
-	tabindex="0"
-	onkeydown={keyPressed}
-	onclick={cardClicked}
+<button
+	type="button"
+	onclick={() => onClicked?.()}
+	aria-label="Change theme (current: {themeName ?? 'Beige'})"
+	class="flex h-11 max-w-full sm:max-w-64 items-center gap-2.5 rounded-full bg-theme-600 py-1 pl-1 pr-3 text-left text-contrast shadow-light ring-1 ring-black/10 transition-[transform,box-shadow] duration-200 hover:scale-105 hover:ring-accent1/50 active:scale-95 dark:ring-white/10"
 >
-	<!-- Safari fix - need div to enforce aspect-square on img -->
-	<div class="z-20 aspect-square h-full object-contain">
-		{#if themeIcon}
-			<img
-				id="theme_icon"
-				alt={'Icon for ' + themeName}
-				class="pointer-events-none aspect-square h-full w-full select-none rounded-full bg-none object-contain p-1"
-				src={themeIcon}
-			/>
-		{:else}
-			<div
-				id="theme_icon"
-				class="pointer-events-none aspect-square h-full w-full select-none rounded-full bg-system-600 bg-none object-contain p-1.5"
-			>
-				<MissingIcon class="aspect-square h-full w-full stroke-contrast opacity-60" />
-			</div>
-		{/if}
-	</div>
-	<div class="z-20 flex h-full flex-col justify-center overflow-visible">
-		<span
-			bind:this={vsThemeName}
-			class="relative text-base font-semibold leading-tight text-ellipsis text-nowrap"
-		>
-			{themeName}
+	{#if themeIcon}
+		<img
+			id="theme_icon"
+			src={themeIcon}
+			alt=""
+			class="size-9 shrink-0 select-none rounded-full bg-theme-900 object-contain p-1"
+		/>
+	{:else}
+		<span id="theme_icon" class="flex size-9 shrink-0 items-center justify-center rounded-full bg-theme-900">
+			<MissingIcon class="size-5 stroke-contrast opacity-50" />
 		</span>
-		<span bind:this={vsThemeAuthor} class="text-xs leading-tight opacity-100"
-			>{themeAuthor}</span
+	{/if}
+	<span class="flex min-w-0 flex-col leading-tight">
+		<span class="truncate text-sm font-semibold">{themeName ?? 'Beige'}</span>
+		<span
+			class="truncate text-[11px] leading-[14px] text-contrast/60"
+			style="height: {progress * 14}px; opacity: {progress}">{themeAuthor ?? 'efeenesc'}</span
 		>
-	</div>
-</div>
+	</span>
+	<span class="ml-1 flex shrink-0 -space-x-1.5" aria-hidden="true">
+		<span class="size-3.5 rounded-full bg-accent1 ring-2 ring-theme-600"></span>
+		<span class="size-3.5 rounded-full bg-accent2 ring-2 ring-theme-600"></span>
+		<span class="size-3.5 rounded-full bg-foreground ring-2 ring-theme-600"></span>
+	</span>
+</button>

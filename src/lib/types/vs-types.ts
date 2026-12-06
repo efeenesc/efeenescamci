@@ -24,6 +24,20 @@ export class VSFilterBody {
 		this.filters[0].criteria.push(filter);
 	}
 
+	setPage(pageNumber: number, pageSize: number) {
+		this.filters[0].pageNumber = pageNumber;
+		this.filters[0].pageSize = pageSize;
+	}
+
+	setSort(sortBy: VSSortBy) {
+		this.filters[0].sortBy = sortBy;
+		this.filters[0].sortOrder = sortBy === VSSortBy.Relevance ? 0 : 2;
+	}
+
+	addExtensionIds(ids: string[]) {
+		for (const id of ids) this.filters[0].criteria.push({ filterType: 4, value: id });
+	}
+
 	addSearchFilter(filterFor: string) {
 		const newFilter: VSCriteria = { filterType: 10, value: filterFor };
 		this.addFilter(newFilter);
@@ -32,6 +46,14 @@ export class VSFilterBody {
 	filters: VSFilters[] = [];
 	assetTypes: unknown[] = [];
 	flags?: number;
+}
+
+// Values from VS Code's gallery client (SortBy enum).
+export enum VSSortBy {
+	Relevance = 0,
+	InstallCount = 4,
+	PublishedDate = 10,
+	WeightedRating = 12
 }
 
 export class VSFilters {
@@ -45,6 +67,7 @@ export class VSFilters {
 /*
 FilterType is not documented. Known filter types are:
 
+4: Extension ID (repeatable)
 5: Category name
 8: Platform name
 10: Filter value

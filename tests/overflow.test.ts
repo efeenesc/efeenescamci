@@ -20,13 +20,13 @@ import {
 // The Action type permits a void return; calling it directly in tests
 // always yields the handle with destroy/update.
 type OverflowHandle = {
-	update: (params?: { padBy?: number; useTransform?: boolean }) => void;
+	update: (params?: { padBy?: number; useTransform?: boolean; usePadding?: boolean }) => void;
 	destroy: () => void;
 };
 
 function register(
 	el: HTMLElement,
-	params?: { padBy?: number; useTransform?: boolean }
+	params?: { padBy?: number; useTransform?: boolean; usePadding?: boolean }
 ): OverflowHandle {
 	return correctOverflow(el, params) as unknown as OverflowHandle;
 }
@@ -77,18 +77,40 @@ describe('correctOverflow (port of the Angular OverflowDirective)', () => {
 		}
 	});
 
-	it('defaults padBy to 10', () => {
+	it('defaults to the measured scrollbar width', () => {
 		const el = document.createElement('div');
 		document.body.appendChild(el);
+		const spy = vi
+			.spyOn(document.documentElement, 'clientWidth', 'get')
+			.mockReturnValue(window.innerWidth - 15);
 
 		const action = register(el, undefined);
 		try {
 			setOverflowHidden();
-			expect(el.style.marginRight).toBe('10px');
+			expect(el.style.marginRight).toBe('15px');
 		} finally {
 			action.destroy();
 			el.remove();
+			spy.mockRestore();
 			document.body.style.removeProperty('overflow');
+		}
+	});
+
+	it('pads fixed bars with padding instead of margin', () => {
+		const el = document.createElement('div');
+		el.style.paddingRight = '4px';
+		document.body.appendChild(el);
+
+		const action = register(el, { padBy: 10, usePadding: true });
+		try {
+			preOverflowHidden();
+			expect(el.style.paddingRight).toBe('14px');
+			expect(el.style.marginRight).toBe('');
+			postOverflowHidden();
+			expect(el.style.paddingRight).toBe('4px');
+		} finally {
+			action.destroy();
+			el.remove();
 		}
 	});
 
