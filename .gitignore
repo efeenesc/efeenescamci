@@ -1,15 +1,15 @@
-# See http://help.github.com/ignore-files/ for more about ignoring files.
-
 # Compiled output
-/dist
-/tmp
-/out-tsc
-/bazel-out
+/build
+/.svelte-kit
 
 # Node
 /node_modules
-npm-debug.log
-yarn-error.log
+npm-debug.log*
+yarn-error.log*
+
+# Vite
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
 
 # IDEs and editors
 .idea/
@@ -27,15 +27,6 @@ yarn-error.log
 !.vscode/launch.json
 !.vscode/extensions.json
 .history/*
-
-# Miscellaneous
-/.angular/cache
-.sass-cache/
-/connect.lock
-/coverage
-/libpeerconnection.log
-testem.log
-/typings
 
 # System files
 .DS_Store

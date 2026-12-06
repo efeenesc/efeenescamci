@@ -1,66 +1,14 @@
-/* To learn more about this file see: https://angular.io/config/tsconfig. */
 {
-	"compileOnSave": false,
+	"extends": "./.svelte-kit/tsconfig.json",
 	"compilerOptions": {
-    "outDir": "./dist/out-tsc",
-    "baseUrl": "./src",
-    "forceConsistentCasingInFileNames": true,
-    "strict": true,
-    "noImplicitOverride": true,
-    "noPropertyAccessFromIndexSignature": true,
-    "noImplicitReturns": true,
-    "noFallthroughCasesInSwitch": true,
-    "skipLibCheck": true,
-    "esModuleInterop": true,
-    "sourceMap": true,
-    "declaration": false,
-    "experimentalDecorators": true,
-    "moduleResolution": "bundler",
-    "importHelpers": false,
-    "target": "ES2022",
-    "module": "ES2022",
-    "useDefineForClassFields": false,
-    "lib": [
-      "ES2022",
-      "dom"
-    ],
-    "paths": {
-      "@components/*": [
-        "./app/components/*"
-      ],
-      "@classes/*": [
-        "./app/classes/*"
-      ],
-      "@directives/*": [
-        "./app/directives/*"
-      ],
-      "@icons/*": [
-        "./app/icons/*"
-      ],
-      "@resolvers/*": [
-        "./app/resolvers/*"
-      ],
-      "@routes/*": [
-        "./app/routes/*"
-      ],
-      "@services/*": [
-        "./app/services/*"
-      ],
-      "@apptypes/*": [
-        "./app/types/*"
-      ],
-      "@workers/*": [
-        "./app/workers/*"
-      ],
-      "@envs/*": [
-        "./environments/*"
-      ]
-    }
-  },
-	"angularCompilerOptions": {
-		"enableI18nLegacyMessageIdFormat": false,
-		"strictInjectionParameters": true,
-		"strictInputAccessModifiers": true,
-		"strictTemplates": true
+		"allowJs": true,
+		"checkJs": true,
+		"esModuleInterop": true,
+		"forceConsistentCasingInFileNames": true,
+		"resolveJsonModule": true,
+		"skipLibCheck": true,
+		"sourceMap": true,
+		"strict": true,
+		"moduleResolution": "bundler"
 	}
 }
