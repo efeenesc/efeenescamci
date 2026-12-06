@@ -5,16 +5,15 @@
 <div class="flex w-full flex-col">
 	<h1
 		use:heading
-		class="mb-4 self-start text-2xl font-extrabold text-accent1 md:text-3xl lg:text-4xl"
+		class="mb-4 self-start text-xl font-extrabold text-foreground antialiased md:text-2xl lg:text-3xl"
 	>
 		About
 	</h1>
 	<div class="z-[1] flex w-full flex-col gap-2 self-center rounded-xl">
 		<p>
-			I develop websites, desktop programs, mobile apps; increase organizational
-			security, automate business-critical workflows, manage cloud
-			infrastructure; experiment with ideas, take on new challenges, reinvent
-			the wheel, and have fun.
+			I develop websites, desktop programs, and mobile apps. My work has
+			covered cloud infrastructure, information security, and business-critical
+			workflow automation.
 		</p>
 
 		<p class="mt-2">
@@ -35,10 +34,6 @@
 			<li>IT Support Specialist</li>
 			<li>Information Security Manager <small>(ISO 27001)</small></li>
 		</ul>
-		<span class="block"
-			>...and of course:
-			<span class="fullstack-item">Full Stack Developer.</span></span
-		>
 	</div>
 </div>
 

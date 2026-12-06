@@ -11,11 +11,11 @@
 <a
 	href={info.source_url}
 	target={isSameHost ? null : '_blank'}
-	class="card relative flex w-full gap-3 rounded-3xl bg-theme-600 p-4 shadow-light transition-all hover:bg-highlight-solid active:translate-y-1 active:shadow-dark-inset"
+	class="card relative flex w-full gap-3 rounded-2xl bg-theme-600 p-3 shadow-light transition-all hover:-translate-y-1 hover:bg-highlight-solid active:translate-y-1 active:shadow-dark-inset"
 >
 	{#if info.icon_url}
 		<div
-			class="relative block aspect-square h-fit w-16 shrink-0 items-center justify-center justify-self-center overflow-hidden rounded-2xl bg-theme-900 xs:w-24"
+			class="relative block aspect-square h-fit w-14 shrink-0 items-center justify-center justify-self-center overflow-hidden rounded-xl bg-theme-900 xs:w-20"
 		>
 			{#if !loaded}
 				<div class="block aspect-square h-full w-full bg-system-600"></div>

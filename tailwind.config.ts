@@ -28,7 +28,7 @@ const config: Config = {
 				'system-200': 'var(--system-200)'
 			},
 			fontFamily: {
-				'inter-tight': 'Inter Tight, monospace'
+				'inter-tight': 'Inter Tight, ui-sans-serif, system-ui, sans-serif'
 			},
 			backgroundImage: {
 				noise: "url('/noise.png')"

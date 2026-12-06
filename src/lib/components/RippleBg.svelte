@@ -28,6 +28,11 @@
 	const LOOP_DURATION_FRAMES = 63; // near perfect loop
 	const FRAMES_PER_RENDER = 5;
 
+	// Design tuning: the texture should whisper behind the content, not
+	// compete with it — scale the intensity down and slow the loop.
+	const INTENSITY_SCALE = 0.7;
+	const ANIMATION_FPS = 8;
+
 	let resizeDebouncer: ReturnType<typeof setTimeout> | null = null;
 
 	let currentLoopFrame = 0;
@@ -38,7 +43,24 @@
 	function readColors() {
 		const styles = getComputedStyle(document.documentElement);
 		bg = styles.getPropertyValue('--theme-600').trim();
-		fg = styles.getPropertyValue('--accent1').trim();
+		const accent = styles.getPropertyValue('--accent1').trim();
+		// Mute the character color by blending accent1 toward the hero
+		// surface, so the ripple stays a subtle texture on every theme.
+		fg = blendHex(accent, bg, 0.45) ?? accent;
+	}
+
+	/** Linearly blends two #rrggbb colors; returns null if either fails to parse. */
+	function blendHex(a: string, b: string, t: number): string | null {
+		const ca = getRgbValues(a);
+		const cb = getRgbValues(b);
+		if ([ca.r, ca.g, ca.b, cb.r, cb.g, cb.b].some(Number.isNaN)) {
+			return null;
+		}
+		const mix = (x: number, y: number) => Math.round(x + (y - x) * t);
+		const hex = (x: number) => x.toString(16).padStart(2, '0');
+		return `#${hex(mix(ca.r, cb.r))}${hex(mix(ca.g, cb.g))}${hex(
+			mix(ca.b, cb.b)
+		)}`;
 	}
 
 	function handleResize() {
@@ -190,8 +212,10 @@
 
 		// Process precomputed cells using precomputed values
 		for (const cell of rippleCache.precomputedCells) {
-			// Get precomputed intensity for current frame in the loop
-			const intensity = cell.intensityValues[currentLoopFrame];
+			// Get precomputed intensity for current frame in the loop, scaled
+			// down so the densest characters never render (subtler texture).
+			const intensity =
+				cell.intensityValues[currentLoopFrame] * INTENSITY_SCALE;
 
 			if (intensity < INTENSITY_THRESHOLD) continue;
 
@@ -212,6 +236,14 @@
 		currentLoopFrame = (currentLoopFrame + 1) % LOOP_DURATION_FRAMES;
 	};
 
+	function prefersReducedMotion(): boolean {
+		return (
+			typeof window !== 'undefined' &&
+			(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ??
+				false)
+		);
+	}
+
 	function start() {
 		renderFrame();
 
@@ -220,7 +252,11 @@
 			animationIntervalId = null;
 		}
 
-		animationIntervalId = setInterval(animate, 1000 / 12);
+		// Respect prefers-reduced-motion: draw a single static frame and
+		// skip the animation loop.
+		if (prefersReducedMotion()) return;
+
+		animationIntervalId = setInterval(animate, 1000 / ANIMATION_FPS);
 	}
 
 	function stop() {

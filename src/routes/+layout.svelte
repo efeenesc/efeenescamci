@@ -16,6 +16,7 @@
 	} from '@services/vs-theme';
 	import { portalHeaderHeight } from '@stores/portal';
 	import { heading } from '@stores/heading-toc';
+	import { buildThemeStyleTag } from '@services/theme-cookie';
 	import beigeIcon from '@icons/beigeiconb64';
 	import { correctOverflow } from '@directives/overflow';
 	import TopBar from '@components/TopBar.svelte';
@@ -30,9 +31,10 @@
 	let { children }: { children: Snippet } = $props();
 
 	let drawerOpened = $state(false);
-	let showUI = $state(false);
 
 	let heroContent = $state<HTMLDivElement>();
+	let heroIdentity = $state<HTMLDivElement>();
+	let heroPhoto = $state<HTMLDivElement>();
 	let main = $state<HTMLElement>();
 
 	// Port of the AppComponent constructor: theme restore + gsap config.
@@ -108,8 +110,29 @@
 `
 		);
 
-		// Port of the router-outlet (activate) event: show the UI once mounted.
-		showUI = true;
+		// Hero entrance: the photo frame settles in while the identity block
+		// rises beneath it. Skipped entirely under prefers-reduced-motion.
+		if (
+			pathname === '/' &&
+			heroIdentity &&
+			heroPhoto &&
+			!window.matchMedia('(prefers-reduced-motion: reduce)').matches
+		) {
+			gsap.from(heroPhoto, {
+				opacity: 0,
+				scale: 0.9,
+				duration: 0.7,
+				ease: 'back.out(1.5)',
+				delay: 0.15
+			});
+			gsap.from(heroIdentity, {
+				opacity: 0,
+				y: 24,
+				duration: 0.6,
+				ease: 'power3.out',
+				delay: 0.05
+			});
+		}
 
 		// Port of registerLoadingBarRouterMiddleware: start the fake loading bar
 		// on navigation start, complete it on navigation end. The store fires
@@ -147,6 +170,18 @@
 	const blogPost = $derived(page.data.blogPost);
 </script>
 
+<!--
+	SSR fidelity pass: the cookie-mirrored theme rendered into the first
+	bytes. The pre-paint script in app.html takes over on the client.
+	Emitted via {@html} + buildThemeStyleTag() (no literal <style> element
+	in this file) so CSS tooling never tries to parse the Svelte expression
+	as stylesheet text. Safe because buildThemeCss() only ever emits values
+	that theme-cookie.parseTheme validated as strict hex.
+-->
+<svelte:head>
+	{@html buildThemeStyleTag(page.data.ssrThemeCss)}
+</svelte:head>
+
 {#if drawerOpened}
 	<Drawer onClosed={drawerClosed}>
 		{#snippet content()}
@@ -160,150 +195,171 @@
 	class="relative min-h-screen font-inter-tight"
 	use:correctOverflow
 >
-	{#if showUI}
-		<TopBar onThemeButtonClicked={themeButtonClicked} />
-	{/if}
+	<!--
+		TopBar always renders — including in the SSR bytes — so its 7vh
+		spacer reserves the hero's offset from the very first frame (no
+		layout jump on hydration). It ships inert and only becomes
+		interactable once mounted (see TopBar.svelte).
+	-->
+	<TopBar onThemeButtonClicked={themeButtonClicked} />
 
 	<FakeLoadingBar />
 
-	<div
-		class="-mb-24 ml-2 flex w-[calc(100%-16px)] flex-1 -translate-y-[10vh] flex-col overflow-hidden text-nowrap pt-2"
-	>
-		<div
-			class="relative flex h-[calc(100vh-16px)] w-full flex-col overflow-hidden rounded-2xl p-3 sm:h-fit lg:rounded-3xl"
-		>
-			<!--
-				Port of `<ripple-bg class="absolute left-0 top-0 h-full w-full">`:
-				Angular's host element carries the positioning classes, so the
-				canvas is taken out of the hero's flex flow and sits behind the
-				content. Svelte components have no host element, hence the wrapper.
-			-->
-			<div class="absolute left-0 top-0 h-full w-full">
+	<!--
+		Full-bleed hero banner: sits flush at the top of the page (pulled up
+		under the TopBar spacer via the translate), with no card rounding or
+		side margins. The ripple canvas fills it and a gradient at the bottom
+		edge fades the hero surface into the page background, so the banner
+		dissolves into the page instead of floating on it.
+	-->
+	<div class="-mb-16 -translate-y-[7vh] w-full overflow-hidden text-nowrap">
+		<div class="relative w-full">
+			<div
+				class="absolute inset-0 bg-theme-600"
+				aria-hidden="true"
+			>
 				<RippleBg />
 			</div>
-			<div class="h-[10vh] w-full"></div>
-			<div class="h-full min-h-[300px]" bind:this={heroContent}>
+			<div
+				class="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-theme-600/0 via-theme-900/50 to-theme-900 sm:h-40"
+				aria-hidden="true"
+			></div>
+			<div class="h-[7vh] w-full"></div>
+			<div
+				class="relative min-h-[260px] pb-16 sm:pb-24"
+				bind:this={heroContent}
+			>
 				{#if pathname === '/'}
-					<!-- Port of the home page's header portal content -->
+					<!--
+						Home hero: an editorial split instead of a dead-center
+						stack — identity (name + socials) anchors the left, the
+						live photo sits right in a slightly tilted frame that
+						straightens on hover. On mobile it stacks photo-first.
+					-->
+					<!--
+						Same width recipe as the topbar and #main, so the hero's
+						identity/photo edges sit on the same vertical lines as
+						the page content below.
+					-->
 					<div
-						class="flex h-full flex-wrap items-center gap-6 xs:px-[10%] sm:flex-nowrap sm:items-center sm:justify-center sm:px-0"
+						class="mx-auto flex w-full max-w-3xl flex-col items-center gap-6 px-3 sm:flex-row sm:justify-between sm:gap-10 xs:w-[80%] md:w-[60%] lg:w-[50%] xl:w-[40%]"
 					>
-						<LivePhoto
-							class="h-fit max-h-fit max-w-[85vw] sm:max-w-[300px]"
-							mainPhotoUrl="https://avatars.githubusercontent.com/u/79850104?v=4"
-							shortVideoUrls={['/lisa1.mp4', '/lisa2.mp4']}
-						/>
+						<div
+							bind:this={heroIdentity}
+							class="order-2 flex flex-col items-center gap-4 sm:order-1 sm:items-start"
+						>
+							<h1
+								use:heading={{ excludeLink: true }}
+								class="my-0 w-max text-4xl font-extrabold tracking-tight text-foreground xs:text-5xl lg:text-6xl"
+							>
+								Efe Enes Çamcı
+							</h1>
 
-						<div class="relative z-20 flex w-fit flex-col self-stretch md:my-8">
-							<div>
-								<h1
-									use:heading={{ excludeLink: true }}
-									class="my-0 w-max text-[42px] font-extrabold xs:text-5xl lg:text-6xl"
-								>
-									<b
-										style="--opacity: 100%; --color: #efe; --bg: var(--accent1)"
-										class="-ml-4 px-4">Efe Enes Çamcı</b
-									>
-								</h1>
-								<h2 class="mb-4 text-3xl text-foreground lg:text-4xl">
-									<b
-										style="--opacity: 100%; --color: var(--accent1); --bg: #efe"
-										class="-ml-4 px-4">Full Stack Developer</b
-									>
-								</h2>
-							</div>
-
-							<div class="mt-4 flex gap-3">
+							<div class="flex gap-3">
 								<a
-									class="relative block aspect-square w-20 overflow-hidden rounded-3xl bg-gradient-to-tl from-neutral-800 to-neutral-900 object-contain p-3 shadow-light transition-all after:absolute after:left-0 after:top-0 after:block after:size-full after:rounded-3xl after:shadow-light after:transition-opacity hover:scale-105 hover:from-neutral-800 hover:via-neutral-900 hover:to-neutral-900 active:translate-y-1 active:scale-100 active:shadow-dark-inset active:after:opacity-0"
+									class="social-tile group"
 									href="https://github.com/efeenesc"
 									target="_blank"
-									><img
-										class="pointer-events-none select-none object-contain"
-										src="/github-mark-white.png"
-										alt="GitHub logo"
-									/></a
 								>
+									<span
+										class="flex size-full items-center justify-center rounded-xl bg-gradient-to-tl from-neutral-800 to-neutral-900 p-1.5 transition-transform duration-200 group-hover:-rotate-3 group-hover:scale-110"
+									>
+										<img
+											class="pointer-events-none size-full select-none object-contain"
+											src="/github-mark-white.png"
+											alt="GitHub logo"
+										/>
+									</span>
+								</a>
 								<a
-									class="relative block aspect-square w-20 overflow-hidden rounded-3xl bg-gradient-to-tl from-[#0a66c2] to-blue-400 object-contain p-2 shadow-light transition-all after:absolute after:left-0 after:top-0 after:block after:size-full after:rounded-3xl after:shadow-light after:transition-opacity hover:scale-105 hover:from-[#0a66c2] hover:via-[#0a66c2] hover:to-blue-400 active:translate-y-1 active:scale-100 active:shadow-dark-inset active:after:opacity-0"
+									class="social-tile group"
 									href="https://linkedin.com/in/efeenescamci"
 									target="_blank"
-									><img
-										class="pointer-events-none select-none object-contain"
-										src="/InBug-White-Inverse.png"
-										alt="LinkedIn logo"
-									/></a
 								>
+									<span
+										class="flex size-full items-center justify-center rounded-xl bg-gradient-to-tl from-[#0a66c2] to-blue-400 p-1.5 transition-transform duration-200 group-hover:-rotate-3 group-hover:scale-110"
+									>
+										<img
+											class="pointer-events-none size-full select-none object-contain"
+											src="/InBug-White-Inverse.png"
+											alt="LinkedIn logo"
+										/>
+									</span>
+								</a>
 								<a
-									class="relative block aspect-square w-20 rounded-3xl bg-highlight-solid bg-gradient-to-tl from-theme-300 to-theme-900 object-contain p-3 shadow-lg transition-all after:absolute after:left-0 after:top-0 after:block after:size-full after:rounded-3xl after:shadow-light after:transition-opacity hover:scale-105 hover:bg-none hover:from-theme-300 hover:via-theme-300 active:translate-y-1 active:scale-100 active:shadow-dark-inset active:after:opacity-0"
+									class="social-tile group"
 									href="mailto:hello@efeenescamci.com"
 									target="_blank"
 								>
-									<svg
-										viewBox="0 0 24 24"
-										fill="none"
-										class="stroke-contrast"
-										xmlns="http://www.w3.org/2000/svg"
+									<span
+										class="flex size-full items-center justify-center rounded-xl bg-gradient-to-tl from-theme-300 to-theme-900 p-2 transition-transform duration-200 group-hover:-rotate-3 group-hover:scale-110"
 									>
-										<path
-											d="M7.39999 6.32003L15.89 3.49003C19.7 2.22003 21.77 4.30003 20.51 8.11003L17.68 16.6C15.78 22.31 12.66 22.31 10.76 16.6L9.91999 14.08L7.39999 13.24C1.68999 11.34 1.68999 8.23003 7.39999 6.32003Z"
-											stroke-width="1.5"
-											stroke-linecap="round"
-											stroke-linejoin="round"
-										/>
-										<path
-											d="M10.11 13.6501L13.69 10.0601"
-											stroke-width="1.5"
-											stroke-linecap="round"
-											stroke-linejoin="round"
-										/>
-									</svg>
+										<svg
+											viewBox="0 0 24 24"
+											fill="none"
+											class="size-full stroke-contrast"
+											xmlns="http://www.w3.org/2000/svg"
+										>
+											<path
+												d="M7.39999 6.32003L15.89 3.49003C19.7 2.22003 21.77 4.30003 20.51 8.11003L17.68 16.6C15.78 22.31 12.66 22.31 10.76 16.6L9.91999 14.08L7.39999 13.24C1.68999 11.34 1.68999 8.23003 7.39999 6.32003Z"
+												stroke-width="1.5"
+												stroke-linecap="round"
+												stroke-linejoin="round"
+											/>
+											<path
+												d="M10.11 13.6501L13.69 10.0601"
+												stroke-width="1.5"
+												stroke-linecap="round"
+												stroke-linejoin="round"
+											/>
+										</svg>
+									</span>
 								</a>
+							</div>
+						</div>
+
+						<div bind:this={heroPhoto} class="order-1 w-40 sm:order-2 sm:w-48 lg:w-52">
+							<div
+								class="rotate-2 rounded-[2.25rem] bg-theme-600/50 p-2 shadow-light ring-1 ring-black/10 backdrop-blur-sm transition-transform duration-300 hover:rotate-0 dark:ring-white/10"
+							>
+								<LivePhoto
+									class="h-fit"
+									mainPhotoUrl="https://avatars.githubusercontent.com/u/79850104?v=4"
+									shortVideoUrls={['/lisa1.mp4', '/lisa2.mp4']}
+								/>
 							</div>
 						</div>
 					</div>
 				{:else if blogPost}
 					<!-- Port of the blog page's header portal content -->
 					<div
-						class="relative z-10 flex h-full min-h-[300px] max-w-full flex-col items-center justify-center gap-2 self-center text-wrap pb-4 pt-2"
+						class="relative z-10 flex h-full min-h-[260px] max-w-full flex-col items-center justify-center gap-2 self-center text-wrap pb-4 pt-2"
 					>
 						<h1
 							use:heading={{ excludeLink: true }}
-							class="w-full text-wrap break-words text-center text-4xl font-bold text-white md:text-4xl lg:text-5xl"
+							class="w-full text-wrap break-words text-center text-3xl font-bold text-foreground lg:text-4xl"
 						>
-							<b
-								style="--opacity: 100%; --color: #efe; --bg: var(--accent1)"
-								class="highlight-wrappable -ml-4 !text-wrap px-4"
-							>
-								{blogPost.title}
-							</b>
+							{blogPost.title}
 						</h1>
-						<div class="flex flex-wrap gap-x-4 gap-y-0 text-xl">
-							<b style="--opacity: 100%; --bg: #efe" class="px-1">
-								<span class="font-black text-accent1">{blogPost.created_at}</span>
-							</b>
-						</div>
+						<p class="text-base font-medium text-accent1">
+							{blogPost.created_at}
+						</p>
 					</div>
 				{:else if pathname === '/404'}
 					<!-- Port of the error page's header portal content -->
 					<div
-						class="relative z-10 flex h-full min-h-[300px] max-w-full flex-col items-center justify-center gap-2 self-center text-wrap pb-4 pt-2"
+						class="relative z-10 flex h-full min-h-[260px] max-w-full flex-col items-center justify-center gap-2 self-center text-wrap pb-4 pt-2"
 					>
 						<h1
-							class="w-full text-wrap break-words text-center text-6xl font-bold text-white"
+							class="w-full text-wrap break-words text-center text-5xl font-bold text-[#d53737]"
 						>
-							<b
-								style="--color: #efe; --bg: #d53737"
-								class="highlight-wrappable -ml-4 !text-wrap px-4"
-							>
-								404
-							</b>
+							404
 						</h1>
 						<p
 							class="mb-4 block bg-theme-600 p-4 text-center text-xl text-foreground sm:hidden"
 						>
 							Whoops! This page seems to have wandered off somewhere.
-							<a href="/" class="block text-center text-lg text-accent1 underline">
+							<a href="/" class="ui-pill mt-3">
 								Let's head back home
 							</a>
 						</p>
@@ -324,15 +380,19 @@
 			<SidepanelToc class="h-full w-full" />
 		</div>
 
+		<!--
+			`max-w-3xl` + `mx-auto`: the grid hands main 40% of the viewport
+			on xl screens (1024px on a 2560px display). Capping it keeps the
+			column readable on large monitors; below ~1920px the grid column
+			is already narrower than the cap, so nothing changes there.
+		-->
 		<main
-			class="size-full px-3 pt-16 text-contrast antialiased transition-colors"
+			class="mx-auto size-full max-w-3xl px-3 pt-16 text-contrast antialiased transition-colors"
 			id="main"
 			bind:this={main}
 		>
 			{@render children()}
-			{#if showUI}
-				<footer class="w-full font-inter-tight"><Footer /></footer>
-			{/if}
+			<footer class="w-full font-inter-tight"><Footer /></footer>
 		</main>
 	</div>
 </div>
