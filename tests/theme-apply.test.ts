@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { get } from 'svelte/store';
 
-vi.mock('$app/environment', () => ({ browser: true, dev: false, building: false }));
+vi.mock('$app/env', () => ({ browser: true, dev: false, building: false }));
 
 import {
 	applyExtensionTheme,
@@ -11,8 +11,8 @@ import {
 	setThemeInternal,
 	extensionStatistic,
 	marketplaceIconUrl
-} from '@services/vs-theme';
-import { VSFilterBody, VSSortBy } from '@apptypes/vs-types';
+} from '#lib/services/vs-theme.js';
+import { VSFilterBody, VSSortBy } from '#lib/types/vs-types.js';
 
 function ext(id: string) {
 	return {

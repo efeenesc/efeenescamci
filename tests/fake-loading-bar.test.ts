@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { get } from 'svelte/store';
-import { fakeLoadingBarService } from '@services/fake-loading-bar';
+import { fakeLoadingBarService } from '#lib/services/fake-loading-bar.js';
 
 describe('fakeLoadingBarService', () => {
 	beforeEach(() => {

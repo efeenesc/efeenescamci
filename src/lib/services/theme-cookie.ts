@@ -1,4 +1,4 @@
-import type { ColorScheme } from '@classes/colorscheme';
+import type { ColorScheme } from '#lib/classes/colorscheme.js';
 
 /**
  * Cookie mirror of the active theme.

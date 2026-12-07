@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseThemeMeta, serializeThemeMeta, DEFAULT_THEME_META } from '$lib/services/theme-cookie';
+import { parseThemeMeta, serializeThemeMeta, DEFAULT_THEME_META } from '#lib/services/theme-cookie.js';
 
 describe('theme meta cookie', () => {
 	it('round-trips a marketplace theme', () => {
@@ -28,8 +28,8 @@ describe('theme meta cookie', () => {
 	});
 });
 
-import { parseTheme, serializeTheme, buildThemeCss } from '$lib/services/theme-cookie';
-import { ColorScheme } from '@classes/colorscheme';
+import { parseTheme, serializeTheme, buildThemeCss } from '#lib/services/theme-cookie.js';
+import { ColorScheme } from '#lib/classes/colorscheme.js';
 
 describe('theme cookie vars', () => {
 	it('round-trips known vars and drops unknown or unsafe ones', () => {

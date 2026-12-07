@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
-	import { fakeLoadingBarService } from '@services/fake-loading-bar';
+	import { browser } from '$app/env';
+	import { fakeLoadingBarService } from '#lib/services/fake-loading-bar.js';
 
 	// Port of the ErrorPageComponent constructor: complete the loading bar.
 	// (In the Angular original this was a no-op unless a previous page had

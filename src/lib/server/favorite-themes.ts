@@ -1,5 +1,5 @@
-import { VSFilterBody, type VSExtension, type VSResultBody } from '@apptypes/vs-types';
-import { FAVORITE_THEME_IDS } from '$lib/data/favorite-themes';
+import { VSFilterBody, type VSExtension, type VSResultBody } from '#lib/types/vs-types.js';
+import { FAVORITE_THEME_IDS } from '#lib/data/favorite-themes.js';
 
 const TTL_MS = 6 * 60 * 60 * 1000;
 

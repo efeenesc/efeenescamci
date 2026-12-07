@@ -2,10 +2,10 @@
 	import { untrack } from 'svelte';
 	import { Tween } from 'svelte/motion';
 	import { cubicOut } from 'svelte/easing';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { page } from '$app/state';
-	import type { VSExtension } from '@apptypes/vs-types';
-	import { afterSkeletonCycle } from '@services/skeleton';
+	import type { VSExtension } from '#lib/types/vs-types.js';
+	import { afterSkeletonCycle } from '#lib/services/skeleton.js';
 	import {
 		activeThemeId,
 		themeApplyState,
@@ -14,11 +14,11 @@
 		marketplaceIconUrl,
 		extensionStatistic,
 		setDefaultColorScheme
-	} from '@services/vs-theme';
-	import MissingIcon from '@icons/MissingIcon.svelte';
-	import ArrowUpRight from '@icons/ArrowUpRight.svelte';
-	import XMark from '@icons/XMark.svelte';
-	import beigeIcon from '@icons/beigeiconb64';
+	} from '#lib/services/vs-theme.js';
+	import MissingIcon from '#lib/icons/MissingIcon.svelte';
+	import ArrowUpRight from '#lib/icons/ArrowUpRight.svelte';
+	import XMark from '#lib/icons/XMark.svelte';
+	import beigeIcon from '#lib/icons/beigeiconb64.js';
 
 	let {
 		cardInfo,

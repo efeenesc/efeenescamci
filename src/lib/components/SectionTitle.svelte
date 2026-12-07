@@ -1,6 +1,6 @@
 <script lang="ts">
 	import HeadingAnchor from './HeadingAnchor.svelte';
-	import { heading, headingSlug } from '@stores/heading-toc';
+	import { heading, headingSlug } from '#lib/stores/heading-toc.js';
 
 	let { title }: { title: string } = $props();
 </script>

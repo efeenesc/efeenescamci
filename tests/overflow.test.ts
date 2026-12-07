@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
-// Vitest transforms with the SSR condition, so $app/environment reports
+// Vitest transforms with the SSR condition, so $app/env reports
 // browser=false even under jsdom. Force it to true for these tests.
-vi.mock('$app/environment', () => ({
+vi.mock('$app/env', () => ({
 	browser: true,
 	dev: false,
 	building: false
@@ -15,7 +15,7 @@ import {
 	setOverflowHidden,
 	removeOverflowHidden,
 	getAllElements
-} from '@directives/overflow';
+} from '#lib/directives/overflow.js';
 
 // The Action type permits a void return; calling it directly in tests
 // always yields the handle with destroy/update.

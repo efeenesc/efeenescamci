@@ -1,5 +1,5 @@
-import type { ThemeColors, ThemeType } from '@classes/colorscheme';
-import type { ThemeVar, ThemeVars } from '@services/theme-cookie';
+import type { ThemeColors, ThemeType } from '#lib/classes/colorscheme.js';
+import type { ThemeVar, ThemeVars } from '#lib/services/theme-cookie.js';
 
 type Rgba = { r: number; g: number; b: number; a: number };
 

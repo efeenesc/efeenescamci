@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { onDestroy } from 'svelte';
 	import gsap from 'gsap';
-	import { windowService } from '@services/window';
+	import { windowService } from '#lib/services/window.js';
 
 	interface Props {
 		show?: boolean;

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ColorScheme } from '@classes/colorscheme';
+import { ColorScheme } from '#lib/classes/colorscheme.js';
 
 describe('ColorScheme', () => {
 	describe('constructor defaults', () => {

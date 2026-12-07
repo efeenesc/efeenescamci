@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { MarkdownLexer } from '@classes/markdown/lexer';
-import { MarkdownParser } from '@classes/markdown/parser';
+import { MarkdownLexer } from '#lib/classes/markdown/lexer.js';
+import { MarkdownParser } from '#lib/classes/markdown/parser.js';
 
 // Loose node shape for assertions: the real ASTNode union is strict about
 // `value` (string vs ASTNode[]) and doesn't include every node type the

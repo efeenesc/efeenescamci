@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { ASTRootNode } from '@classes/markdown/parser.interface';
+	import type { ASTRootNode } from '#lib/classes/markdown/parser.interface.js';
 	import MarkdownNodes from './MarkdownNodes.svelte';
 
 	let {

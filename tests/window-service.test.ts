@@ -1,15 +1,15 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { get } from 'svelte/store';
 
-// Vitest transforms with the SSR condition, so $app/environment reports
+// Vitest transforms with the SSR condition, so $app/env reports
 // browser=false even under jsdom. Force it to true for these tests.
-vi.mock('$app/environment', () => ({
+vi.mock('$app/env', () => ({
 	browser: true,
 	dev: false,
 	building: false
 }));
 
-import { windowService } from '@services/window';
+import { windowService } from '#lib/services/window.js';
 
 afterEach(() => {
 	vi.useRealTimers();

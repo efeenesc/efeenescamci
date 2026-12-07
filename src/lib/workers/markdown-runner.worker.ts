@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 
-import { MarkdownLexer } from '@classes/markdown/lexer';
-import { MarkdownParser } from '@classes/markdown/parser';
+import { MarkdownLexer } from '#lib/classes/markdown/lexer.js';
+import { MarkdownParser } from '#lib/classes/markdown/parser.js';
 
 addEventListener('message', ({ data }) => {
 	const mdTree = new MarkdownParser().parse(new MarkdownLexer().tokenize(data));

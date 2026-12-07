@@ -3,10 +3,10 @@
 	import gsap from 'gsap';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { orderedTocElements, activeIndex } from '@stores/heading-toc';
-	import { correctOverflow } from '@directives/overflow';
-	import SiteLogo from '@icons/SiteLogo.svelte';
-	import type { StaticTocItem } from '@services/static-toc';
+	import { orderedTocElements, activeIndex } from '#lib/stores/heading-toc.js';
+	import { correctOverflow } from '#lib/directives/overflow.js';
+	import SiteLogo from '#lib/icons/SiteLogo.svelte';
+	import type { StaticTocItem } from '#lib/services/static-toc.js';
 	import VsSearch from './VsSearch.svelte';
 
 	let {

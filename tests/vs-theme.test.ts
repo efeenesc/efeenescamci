@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { get } from 'svelte/store';
 
-// Vitest transforms with the SSR condition, so $app/environment reports
+// Vitest transforms with the SSR condition, so $app/env reports
 // browser=false even under jsdom. Force it to true for these tests.
-vi.mock('$app/environment', () => ({
+vi.mock('$app/env', () => ({
 	browser: true,
 	dev: false,
 	building: false
@@ -17,8 +17,8 @@ import {
 	getLocalThemeVariants,
 	initVsThemeService,
 	activeThemeVariantName
-} from '@services/vs-theme';
-import { ColorScheme } from '@classes/colorscheme';
+} from '#lib/services/vs-theme.js';
+import { ColorScheme } from '#lib/classes/colorscheme.js';
 
 function extension(displayName: string, extensionId: string) {
 	return {

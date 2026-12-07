@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { headingSlug } from '@stores/heading-toc';
+	import { headingSlug } from '#lib/stores/heading-toc.js';
 
 	let { text }: { text: string } = $props();
 </script>

@@ -1,8 +1,8 @@
 <script lang="ts">
-	import AboutSection from '@routes/home-page/sections/AboutSection.svelte';
-	import ThemesSection from '@routes/home-page/sections/ThemesSection.svelte';
-	import ExperimentsSection from '@routes/home-page/sections/ExperimentsSection.svelte';
-	import BlogSection from '@routes/home-page/sections/BlogSection.svelte';
+	import AboutSection from '#lib/routes/home-page/sections/AboutSection.svelte';
+	import ThemesSection from '#lib/routes/home-page/sections/ThemesSection.svelte';
+	import ExperimentsSection from '#lib/routes/home-page/sections/ExperimentsSection.svelte';
+	import BlogSection from '#lib/routes/home-page/sections/BlogSection.svelte';
 
 	let { data } = $props();
 </script>

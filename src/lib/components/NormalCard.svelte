@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { NormalCardInfo } from '@apptypes/card';
+	import type { NormalCardInfo } from '#lib/types/card.js';
 
 	let { info }: { info: NormalCardInfo } = $props();
 

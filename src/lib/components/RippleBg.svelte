@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
-	import { activeThemeVariantName } from '@services/vs-theme';
-	import { rippleCache } from '@services/ripple-cache';
+	import { activeThemeVariantName } from '#lib/services/vs-theme.js';
+	import { rippleCache } from '#lib/services/ripple-cache.js';
 
 	let canvas = $state<HTMLCanvasElement>();
 	let drawn = $state(false);

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import SectionTitle from '@components/SectionTitle.svelte';
+	import SectionTitle from '#lib/components/SectionTitle.svelte';
 </script>
 
 <div class="flex w-full flex-col">

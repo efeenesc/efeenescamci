@@ -1,6 +1,6 @@
 <script lang="ts" generics="T">
 	import type { Snippet } from 'svelte';
-	import ArrowDown from '@icons/ArrowDown.svelte';
+	import ArrowDown from '#lib/icons/ArrowDown.svelte';
 
 	let {
 		items,
