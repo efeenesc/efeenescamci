@@ -1,13 +1,13 @@
 <script lang="ts">
 	import gsap from 'gsap';
 	import { onMount, onDestroy } from 'svelte';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { windowService, type WindowSize } from '@services/window';
-	import { portalHeaderHeight } from '@stores/portal';
-	import { correctOverflow } from '@directives/overflow';
-	import SiteLogo from '@icons/SiteLogo.svelte';
+	import { windowService, type WindowSize } from '#lib/services/window.js';
+	import { portalHeaderHeight } from '#lib/stores/portal.js';
+	import { correctOverflow } from '#lib/directives/overflow.js';
+	import SiteLogo from '#lib/icons/SiteLogo.svelte';
 	import VsSearch from './VsSearch.svelte';
 	import MiniToc from './MiniToc.svelte';
 

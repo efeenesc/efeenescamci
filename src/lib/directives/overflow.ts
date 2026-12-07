@@ -1,5 +1,5 @@
 import type { Action } from 'svelte/action';
-import { windowService } from '@services/window';
+import { windowService } from '#lib/services/window.js';
 
 interface RegisteredElement {
 	el: HTMLElement;

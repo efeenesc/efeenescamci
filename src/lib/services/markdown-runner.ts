@@ -1,7 +1,7 @@
-import { MarkdownLexer } from '@classes/markdown/lexer';
-import { MarkdownParser } from '@classes/markdown/parser';
-import type { ASTRootNode } from '@classes/markdown/parser.interface';
-import MarkdownRunnerWorker from '@workers/markdown-runner.worker?worker';
+import { MarkdownLexer } from '#lib/classes/markdown/lexer.js';
+import { MarkdownParser } from '#lib/classes/markdown/parser.js';
+import type { ASTRootNode } from '#lib/classes/markdown/parser.interface.js';
+import MarkdownRunnerWorker from '#lib/workers/markdown-runner.worker.js?worker';
 
 /**
  * Runs the custom markdown lexer+parser off the main thread, mirroring the

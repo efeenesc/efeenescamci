@@ -2,8 +2,8 @@
 	import type { Snippet } from 'svelte';
 	import gsap from 'gsap';
 	import { onMount } from 'svelte';
-	import XMark from '@icons/XMark.svelte';
-	import { setOverflowHidden, removeOverflowHidden } from '@directives/overflow';
+	import XMark from '#lib/icons/XMark.svelte';
+	import { setOverflowHidden, removeOverflowHidden } from '#lib/directives/overflow.js';
 
 	interface Props {
 		onClosed?: () => void;

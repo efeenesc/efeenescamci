@@ -1,12 +1,13 @@
 import { writable, type Readable } from 'svelte/store';
-import { browser } from '$app/environment';
-import * as vst from '@apptypes/vs-types';
+import { browser } from '$app/env';
+import * as vst from '#lib/types/vs-types.js';
 import stripJsonComments from 'strip-json-comments';
 import type JSZip from 'jszip';
-import { mapWorkbenchTheme, modeOf } from '@services/theme-mapping';
-import { ScopeFinder } from '@classes/scopefinder';
-import { ColorScheme } from '@classes/colorscheme';
-import type { ThemeColors, ThemeType } from '@classes/colorscheme';
+import { mapWorkbenchTheme, modeOf } from '#lib/services/theme-mapping.js';
+import { parsePlist } from './plist.js';
+import { ScopeFinder } from '#lib/classes/scopefinder.js';
+import { ColorScheme } from '#lib/classes/colorscheme.js';
+import type { ThemeColors, ThemeType } from '#lib/classes/colorscheme.js';
 import { localStorageService } from './local-storage';
 import {
 	THEME_COOKIE,
@@ -16,7 +17,7 @@ import {
 	THEME_META_COOKIE,
 	THEME_VARS
 } from './theme-cookie';
-import type { ThemeMetadata, ThemePackage } from '@apptypes/vs/manifest';
+import type { ThemeMetadata, ThemePackage } from '#lib/types/vs/manifest.js';
 
 export type IconDownloadConfig = 'none' | 'small' | 'large';
 
@@ -39,7 +40,6 @@ export interface ThemeInfo {
  */
 
 let dJSZip: typeof JSZip | undefined; // Dynamically imported JSZip
-let dPlistParse: ((input: string | ArrayBuffer) => unknown) | undefined; // Dynamically imported 'parse' method of '@plist/parse'
 
 export const activeThemeVariantName = writable<string>('');
 
@@ -403,8 +403,7 @@ async function loadTokenColorsFile(path: string, zip: JSZip): Promise<unknown[]>
 	if (!file) return [];
 	const text = await file.async('string');
 	if (text.trimStart().startsWith('<?xml')) {
-		dPlistParse ??= ((await import('@plist/parse')) as { parse: (input: string | ArrayBuffer) => unknown }).parse;
-		const settings = (dPlistParse(text) as { settings?: unknown }).settings;
+		const settings = (parsePlist(text) as { settings?: unknown } | null)?.settings;
 		return Array.isArray(settings) ? settings : [];
 	}
 	const json = JSON.parse(stripJsonComments(text, { trailingCommas: true }));
@@ -491,12 +490,7 @@ async function readPlistFile(
 	filestr: string,
 	themeType: ThemeType
 ): Promise<ColorScheme> {
-	if (typeof dPlistParse === 'undefined') {
-		dPlistParse = ((await import('@plist/parse')) as { parse: (input: string | ArrayBuffer) => unknown })
-			.parse;
-	}
-
-	const pfile = dPlistParse!(filestr);
+	const pfile = parsePlist(filestr);
 
 	const sf = new ScopeFinder('plist', pfile);
 	const tc: ThemeColors = {};

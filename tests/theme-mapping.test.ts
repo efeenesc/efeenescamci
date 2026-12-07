@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { mapWorkbenchTheme, contrast, modeOf } from '@services/theme-mapping';
-import { uniqueNames } from '@services/vs-theme';
-import { ColorScheme } from '@classes/colorscheme';
+import { mapWorkbenchTheme, contrast, modeOf } from '#lib/services/theme-mapping.js';
+import { uniqueNames } from '#lib/services/vs-theme.js';
+import { ColorScheme } from '#lib/classes/colorscheme.js';
 
 const tokens = (map: Record<string, string>) => (scope: string) => map[scope];
 

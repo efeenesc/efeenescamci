@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { ColorScheme } from '@classes/colorscheme';
+import { ColorScheme } from '#lib/classes/colorscheme.js';
 import {
 	THEME_COOKIE,
 	serializeTheme,
 	parseTheme,
 	buildThemeCss,
 	buildThemeStyleTag
-} from '@services/theme-cookie';
+} from '#lib/services/theme-cookie.js';
 
 function beigeLight(): ColorScheme {
 	return Object.assign(new ColorScheme('light'), {

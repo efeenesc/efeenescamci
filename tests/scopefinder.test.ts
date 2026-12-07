@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ScopeFinder } from '@classes/scopefinder';
+import { ScopeFinder } from '#lib/classes/scopefinder.js';
 
 describe('ScopeFinder', () => {
 	describe('json type (VS Code tokenColors)', () => {

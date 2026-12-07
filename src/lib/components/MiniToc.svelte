@@ -1,8 +1,8 @@
 <script lang="ts">
 	import gsap from 'gsap';
 	import { onDestroy } from 'svelte';
-	import { orderedTocElements, activeIndex } from '@stores/heading-toc';
-	import type { HeadingMeta } from '@stores/heading-toc';
+	import { orderedTocElements, activeIndex } from '#lib/stores/heading-toc.js';
+	import type { HeadingMeta } from '#lib/stores/heading-toc.js';
 	import Popover from './Popover.svelte';
 
 	let {

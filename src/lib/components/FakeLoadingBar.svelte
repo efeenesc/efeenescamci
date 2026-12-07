@@ -1,7 +1,7 @@
 <script lang="ts">
 	import gsap from 'gsap';
 	import { onMount } from 'svelte';
-	import { fakeLoadingBarService } from '@services/fake-loading-bar';
+	import { fakeLoadingBarService } from '#lib/services/fake-loading-bar.js';
 
 	let loadingBar = $state<HTMLDivElement>();
 	let showLoading = $state(true);

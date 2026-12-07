@@ -1,6 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import type { PageLoad } from './$types';
-import { getBlogPostByRouteName } from '@services/backend';
+import { getBlogPostByRouteName } from '#lib/services/backend.js';
 
 /**
  * Port of the Angular BlogPostResolver + ViewBlogPageComponent's data effect:

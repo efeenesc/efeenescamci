@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { page } from '$app/state';
-	import { parseMarkdownSync } from '@services/markdown-runner';
-	import { fakeLoadingBarService } from '@services/fake-loading-bar';
-	import MarkdownRenderer from '@components/MarkdownRenderer.svelte';
+	import { parseMarkdownSync } from '#lib/services/markdown-runner.js';
+	import { fakeLoadingBarService } from '#lib/services/fake-loading-bar.js';
+	import MarkdownRenderer from '#lib/components/MarkdownRenderer.svelte';
 
 	let { data } = $props();
 

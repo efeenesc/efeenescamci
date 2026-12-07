@@ -1,9 +1,9 @@
 <script lang="ts">
-	import type { ASTNode } from '@classes/markdown/parser.interface';
+	import type { ASTNode } from '#lib/classes/markdown/parser.interface.js';
 	import MarkdownNode from './MarkdownNode.svelte';
-	import { heading, headingSlug } from '@stores/heading-toc';
+	import { heading, headingSlug } from '#lib/stores/heading-toc.js';
 	import HeadingAnchor from './HeadingAnchor.svelte';
-	import { imageFullscreen } from '@directives/image-fullscreen';
+	import { imageFullscreen } from '#lib/directives/image-fullscreen.js';
 
 	let { node }: { node: ASTNode } = $props();
 

@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import { localStorageService } from '@services/local-storage';
-	import { writeThemeMetaCookie } from '@services/vs-theme';
-	import { DEFAULT_THEME_META } from '@services/theme-cookie';
-	import MissingIcon from '@icons/MissingIcon.svelte';
+	import { localStorageService } from '#lib/services/local-storage.js';
+	import { writeThemeMetaCookie } from '#lib/services/vs-theme.js';
+	import { DEFAULT_THEME_META } from '#lib/services/theme-cookie.js';
+	import MissingIcon from '#lib/icons/MissingIcon.svelte';
 
 	let {
 		onClicked,

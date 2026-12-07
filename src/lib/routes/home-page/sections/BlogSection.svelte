@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
-	import { getNewBlogPostBriefs } from '@services/backend';
-	import type { NormalCardInfo } from '@apptypes/card';
-	import SectionTitle from '@components/SectionTitle.svelte';
-	import StackedCards from '@components/StackedCards.svelte';
-	import NormalCard from '@components/NormalCard.svelte';
+	import { getNewBlogPostBriefs } from '#lib/services/backend.js';
+	import type { NormalCardInfo } from '#lib/types/card.js';
+	import SectionTitle from '#lib/components/SectionTitle.svelte';
+	import StackedCards from '#lib/components/StackedCards.svelte';
+	import NormalCard from '#lib/components/NormalCard.svelte';
 
 	let { initialPosts = null }: { initialPosts?: BlogRoute[] | null } = $props();
 

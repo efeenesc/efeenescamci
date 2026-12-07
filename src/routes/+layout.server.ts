@@ -5,7 +5,7 @@ import {
 	parseThemeMeta,
 	THEME_COOKIE,
 	THEME_META_COOKIE
-} from '$lib/services/theme-cookie';
+} from '#lib/services/theme-cookie.js';
 
 /**
  * SSR theme fidelity pass.

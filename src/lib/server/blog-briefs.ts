@@ -1,5 +1,5 @@
-import { PUBLIC_API_URL } from '$env/static/public';
-import { mapToReadableDate } from '@services/backend';
+import { PUBLIC_API_URL } from '$app/env/public';
+import { mapToReadableDate } from '#lib/services/backend.js';
 
 const TTL_MS = 60 * 1000;
 

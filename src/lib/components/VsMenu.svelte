@@ -1,6 +1,6 @@
 <script lang="ts" module>
-	import type { VSExtension as Ext } from '@apptypes/vs-types';
-	import { VSSortBy as Sort } from '@apptypes/vs-types';
+	import type { VSExtension as Ext } from '#lib/types/vs-types.js';
+	import { VSSortBy as Sort } from '#lib/types/vs-types.js';
 
 	type Listing = { results: Ext[]; page: number; total: number };
 
@@ -19,19 +19,19 @@
 	import { onMount } from 'svelte';
 	import { slide } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
-	import { VSFilterBody, VSSortBy, type VSExtension } from '@apptypes/vs-types';
+	import { VSFilterBody, VSSortBy, type VSExtension } from '#lib/types/vs-types.js';
 	import {
 		getFilteredResults,
 		getLocalThemeVariants,
 		activeThemeVariantName,
 		setThemeVariant
-	} from '@services/vs-theme';
-	import { localStorageService } from '@services/local-storage';
-	import type { ColorScheme } from '@classes/colorscheme';
-	import { afterSkeletonCycle } from '@services/skeleton';
+	} from '#lib/services/vs-theme.js';
+	import { localStorageService } from '#lib/services/local-storage.js';
+	import type { ColorScheme } from '#lib/classes/colorscheme.js';
+	import { afterSkeletonCycle } from '#lib/services/skeleton.js';
 	import VsCard from './VsCard.svelte';
-	import MagnifyingGlass from '@icons/MagnifyingGlass.svelte';
-	import XMark from '@icons/XMark.svelte';
+	import MagnifyingGlass from '#lib/icons/MagnifyingGlass.svelte';
+	import XMark from '#lib/icons/XMark.svelte';
 
 	const PAGE_SIZE = 30;
 	const sorts = [

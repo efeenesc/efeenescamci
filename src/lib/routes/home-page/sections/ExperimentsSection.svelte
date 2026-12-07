@@ -1,8 +1,8 @@
 <script lang="ts">
-	import type { NormalCardInfo } from '@apptypes/card';
-	import NormalCard from '@components/NormalCard.svelte';
-	import StackedCards from '@components/StackedCards.svelte';
-	import SectionTitle from '@components/SectionTitle.svelte';
+	import type { NormalCardInfo } from '#lib/types/card.js';
+	import NormalCard from '#lib/components/NormalCard.svelte';
+	import StackedCards from '#lib/components/StackedCards.svelte';
+	import SectionTitle from '#lib/components/SectionTitle.svelte';
 
 
 	const expCards: NormalCardInfo[] = [

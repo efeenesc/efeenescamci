@@ -2,36 +2,39 @@
 	import type { Snippet } from 'svelte';
 	import { onMount } from 'svelte';
 	import '../app.css';
-	import { browser } from '$app/environment';
-	import { page } from '$app/state';
-	import { navigating } from '$app/stores';
+	import { browser } from '$app/env';
+	import { navigating, page } from '$app/state';
 	import gsap from 'gsap';
-	import { windowService } from '@services/window';
-	import { fakeLoadingBarService } from '@services/fake-loading-bar';
+	import { windowService } from '#lib/services/window.js';
+	import { fakeLoadingBarService } from '#lib/services/fake-loading-bar.js';
 	import {
 		getFromLocalStorage,
 		setDefaultColorScheme,
 		changeColorVariables,
 		activeThemeVariantName
-	} from '@services/vs-theme';
-	import { portalHeaderHeight } from '@stores/portal';
-	import { heading } from '@stores/heading-toc';
-	import { themeDrawerOpen } from '@stores/theme-drawer';
-	import { buildThemeStyleTag } from '@services/theme-cookie';
-	import beigeIcon from '@icons/beigeiconb64';
-	import { correctOverflow } from '@directives/overflow';
-	import Dock from '@components/Dock.svelte';
-	import { staticToc } from '@services/static-toc';
-	import FakeLoadingBar from '@components/FakeLoadingBar.svelte';
-	import RippleBg from '@components/RippleBg.svelte';
-	import Footer from '@components/Footer.svelte';
-	import Drawer from '@components/Drawer.svelte';
-	import VsMenu from '@components/VsMenu.svelte';
-	import LivePhoto from '@components/LivePhoto.svelte';
-	import SocialLinks from '@components/SocialLinks.svelte';
+	} from '#lib/services/vs-theme.js';
+	import { portalHeaderHeight } from '#lib/stores/portal.js';
+	import { heading } from '#lib/stores/heading-toc.js';
+	import { themeDrawerOpen } from '#lib/stores/theme-drawer.js';
+	import { buildThemeStyleTag } from '#lib/services/theme-cookie.js';
+	import beigeIcon from '#lib/icons/beigeiconb64.js';
+	import { correctOverflow } from '#lib/directives/overflow.js';
+	import Dock from '#lib/components/Dock.svelte';
+	import { staticToc } from '#lib/services/static-toc.js';
+	import FakeLoadingBar from '#lib/components/FakeLoadingBar.svelte';
+	import RippleBg from '#lib/components/RippleBg.svelte';
+	import Footer from '#lib/components/Footer.svelte';
+	import Drawer from '#lib/components/Drawer.svelte';
+	import VsMenu from '#lib/components/VsMenu.svelte';
+	import LivePhoto from '#lib/components/LivePhoto.svelte';
+	import SocialLinks from '#lib/components/SocialLinks.svelte';
 
 	let { children }: { children: Snippet } = $props();
 
+	$effect(() => {
+		if (navigating.to) fakeLoadingBarService.start();
+		else fakeLoadingBarService.complete();
+	});
 
 	let heroContent = $state<HTMLDivElement>();
 	let main = $state<HTMLElement>();
@@ -104,17 +107,6 @@
 `
 		);
 
-		// Port of registerLoadingBarRouterMiddleware: start the fake loading bar
-		// on navigation start, complete it on navigation end. The store fires
-		// immediately with `null` on mount, which completes the initial load.
-		const unsubNavigating = navigating.subscribe(($navigating) => {
-			if ($navigating) {
-				fakeLoadingBarService.start();
-			} else {
-				fakeLoadingBarService.complete();
-			}
-		});
-
 		// Port of the PortalService height tracking: TopBar uses the hero
 		// content's height to decide when to apply the scrolled background.
 		let resizeObserver: ResizeObserver | undefined;
@@ -127,7 +119,7 @@
 		}
 
 		return () => {
-			unsubNavigating();
+			
 			resizeObserver?.disconnect();
 		};
 	});

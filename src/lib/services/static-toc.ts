@@ -1,5 +1,5 @@
-import type { ASTNode } from '@classes/markdown/parser.interface';
-import { parseMarkdownSync } from '@services/markdown-runner';
+import type { ASTNode } from '#lib/classes/markdown/parser.interface.js';
+import { parseMarkdownSync } from '#lib/services/markdown-runner.js';
 
 export interface StaticTocItem {
 	label: string;

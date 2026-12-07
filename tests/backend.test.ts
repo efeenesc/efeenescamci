@@ -4,7 +4,7 @@ import {
 	getNewBlogPostBriefs,
 	getBlogPostByRouteName,
 	clearCache
-} from '@services/backend';
+} from '#lib/services/backend.js';
 
 function brief(overrides: Partial<BlogQueryResult['briefs'][number]> = {}) {
 	return {

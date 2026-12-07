@@ -1,15 +1,15 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
-	import { VSFilterBody, type VSExtension } from '@apptypes/vs-types';
-	import { getFilteredResults, activeThemeVariantName } from '@services/vs-theme';
-	import { localStorageService } from '@services/local-storage';
-	import { themeDrawerOpen } from '@stores/theme-drawer';
-	import VsCard from '@components/VsCard.svelte';
-	import SectionTitle from '@components/SectionTitle.svelte';
-	import { deferLoad } from '@directives/deferload';
-	import beigeIcon from '@icons/beigeiconb64';
-	import { FAVORITE_THEME_IDS } from '$lib/data/favorite-themes';
+	import { VSFilterBody, type VSExtension } from '#lib/types/vs-types.js';
+	import { getFilteredResults, activeThemeVariantName } from '#lib/services/vs-theme.js';
+	import { localStorageService } from '#lib/services/local-storage.js';
+	import { themeDrawerOpen } from '#lib/stores/theme-drawer.js';
+	import VsCard from '#lib/components/VsCard.svelte';
+	import SectionTitle from '#lib/components/SectionTitle.svelte';
+	import { deferLoad } from '#lib/directives/deferload.js';
+	import beigeIcon from '#lib/icons/beigeiconb64.js';
+	import { FAVORITE_THEME_IDS } from '#lib/data/favorite-themes.js';
 
 	let { favoriteThemes: ssrFavorites = [] }: { favoriteThemes?: VSExtension[] } = $props();
 

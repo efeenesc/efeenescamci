@@ -1,5 +1,5 @@
 import { writable, derived, get } from 'svelte/store';
-import { fakeLoadingBarService } from '@services/fake-loading-bar';
+import { fakeLoadingBarService } from '#lib/services/fake-loading-bar.js';
 
 export interface HeadingMeta {
 	el: HTMLElement;
