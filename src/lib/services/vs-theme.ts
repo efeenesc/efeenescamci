@@ -3,6 +3,7 @@ import { browser } from '$app/environment';
 import * as vst from '@apptypes/vs-types';
 import stripJsonComments from 'strip-json-comments';
 import type JSZip from 'jszip';
+import { mapWorkbenchTheme, modeOf } from '@services/theme-mapping';
 import { ScopeFinder } from '@classes/scopefinder';
 import { ColorScheme } from '@classes/colorscheme';
 import type { ThemeColors, ThemeType } from '@classes/colorscheme';
@@ -10,7 +11,10 @@ import { localStorageService } from './local-storage';
 import {
 	THEME_COOKIE,
 	serializeTheme,
-	themeCookieAttributes
+	serializeThemeMeta,
+	themeCookieAttributes,
+	THEME_META_COOKIE,
+	THEME_VARS
 } from './theme-cookie';
 import type { ThemeMetadata, ThemePackage } from '@apptypes/vs/manifest';
 
@@ -21,6 +25,7 @@ export interface ThemeInfo {
 	themeName: string;
 	themeAuthor: string;
 	themeIcon?: string;
+	iconUrl?: string;
 }
 
 /**
@@ -188,20 +193,39 @@ export async function changeTheme(
 			default:
 				break;
 		}
-		themeIcon = await zip.files[`extension/${pkg_logo_path}`].async('base64');
+		themeIcon = await shrinkIcon(await zip.files[`extension/${pkg_logo_path}`].async('base64'));
 	}
 
 	const themeInfo: ThemeInfo = {
 		themeId: ext.extensionId,
 		themeName: pkg_json.displayName,
 		themeAuthor: pkg_json.publisher,
-		themeIcon
+		themeIcon,
+		iconUrl: marketplaceIconUrl(ext, 'small') ?? ''
 	};
 
 	const themes = await readThemes(pkg_themes, zip);
 	if (signal?.aborted) throw new Error('Theme change aborted');
 	changeColorVariables(themes[0]);
 	setThemeInternal(themeInfo, themes[0].name, themes);
+}
+
+/** Package icons are often 512px+; the theme button shows them at 36px, so store a small copy. */
+async function shrinkIcon(base64: string, size = 96): Promise<string> {
+	try {
+		const img = new Image();
+		img.src = 'data:image/png;base64,' + base64;
+		await img.decode();
+		const scale = size / Math.max(img.naturalWidth, img.naturalHeight);
+		if (scale >= 1) return base64;
+		const canvas = document.createElement('canvas');
+		canvas.width = Math.round(img.naturalWidth * scale);
+		canvas.height = Math.round(img.naturalHeight * scale);
+		canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height);
+		return canvas.toDataURL('image/png').split(',')[1];
+	} catch {
+		return base64;
+	}
 }
 
 export type ThemeApplyState =
@@ -250,12 +274,10 @@ export function cancelThemeApply(): void {
 	themeApplyState.set({ status: 'idle' });
 }
 
-export function marketplaceIconUrl(ext: vst.VSExtension): string | null {
-	return (
-		ext.versions?.[0]?.files?.find(
-			(f) => f.assetType === 'Microsoft.VisualStudio.Services.Icons.Default'
-		)?.source ?? null
-	);
+export function marketplaceIconUrl(ext: vst.VSExtension, size: 'small' | 'large' = 'small'): string | null {
+	const files = ext.versions?.[0]?.files ?? [];
+	const find = (t: string) => files.find((f) => f.assetType === `Microsoft.VisualStudio.Services.Icons.${t}`)?.source;
+	return (size === 'small' ? find('Small') : undefined) ?? find('Default') ?? null;
 }
 
 export function extensionStatistic(ext: vst.VSExtension, name: string): number | undefined {
@@ -265,6 +287,14 @@ export function extensionStatistic(ext: vst.VSExtension, name: string): number |
 /**
  * Saves the theme information and theme color schemes to local storage.
  */
+export function writeThemeMetaCookie(name: string, author: string, icon: string, id: string) {
+	try {
+		document.cookie = `${THEME_META_COOKIE}=${encodeURIComponent(serializeThemeMeta({ name, author, icon, id }))}; ${themeCookieAttributes()}`;
+	} catch {
+		// Only costs SSR fidelity of the theme button.
+	}
+}
+
 export function setThemeInternal(
 	info: ThemeInfo,
 	newVariantName: string,
@@ -274,6 +304,8 @@ export function setThemeInternal(
 	localStorageService.set('theme_author', info.themeAuthor);
 	localStorageService.set('theme_id', info.themeId);
 	localStorageService.set('theme_icon', info.themeIcon ?? '');
+	localStorageService.set('theme_icon_url', info.iconUrl ?? '');
+	writeThemeMetaCookie(info.themeName, info.themeAuthor, info.iconUrl ?? '', info.themeId);
 	localStorageService.set('theme_variant', newVariantName);
 	activeThemeId.set(info.themeId);
 
@@ -298,21 +330,85 @@ async function readThemes(
 	const themePalettes: ColorScheme[] = await Promise.all(
 		themesList.map(async (theme) => {
 			const colorTheme = theme.uiTheme === 'vs-dark' || theme.uiTheme === 'hc-black' ? 'dark' : 'light';
+			const path = `extension/${theme.path.replace(/^\.?\//, '')}`;
+			const themeFile = await zip.files[path].async('string');
 
-			const themeFile = await zip.files[
-				`extension${theme.path.slice(1)}` // Discard the . at the start of a path, e.g.: ./themes/1.json
-			].async('string');
-
-			const colorScheme = themeFile.substring(0, 5).includes('<?xml')
+			const colorScheme = themeFile.trimStart().startsWith('<?xml')
 				? await readPlistFile(themeFile, colorTheme as ThemeType)!
-				: readJSONFile(themeFile, colorTheme as ThemeType)!;
+				: readJSONTheme(await loadJSONTheme(path, zip), colorTheme as ThemeType);
 
 			colorScheme.name = theme.label;
 			return colorScheme;
 		})
 	);
 
-	return themePalettes;
+	return uniqueNames(themePalettes);
+}
+
+/** Packages may reuse a label for a light and a dark file; the variant picker needs distinct names. */
+export function uniqueNames(schemes: ColorScheme[]): ColorScheme[] {
+	const withMode = schemes.map((s) => {
+		const twins = schemes.filter((o) => o.name === s.name);
+		const modesDiffer = twins.some((o) => o.theme !== s.theme);
+		return modesDiffer ? `${s.name} (${s.theme === 'dark' ? 'Dark' : 'Light'})` : s.name;
+	});
+	const seen = new Map<string, number>();
+	schemes.forEach((s, i) => {
+		const n = (seen.get(withMode[i]) ?? 0) + 1;
+		seen.set(withMode[i], n);
+		s.name = n > 1 ? `${withMode[i]} ${n}` : withMode[i];
+	});
+	return schemes;
+}
+
+type JSONTheme = { colors: Record<string, string>; tokenColors: unknown[]; type?: unknown };
+
+function resolveZipPath(from: string, relative: string): string {
+	const parts = from.split('/').slice(0, -1);
+	for (const seg of relative.split('/')) {
+		if (seg === '..') parts.pop();
+		else if (seg && seg !== '.') parts.push(seg);
+	}
+	return parts.join('/');
+}
+
+/** Follows `include` chains and file-referenced `tokenColors`, which VS Code resolves before applying a theme. */
+async function loadJSONTheme(path: string, zip: JSZip, depth = 0): Promise<JSONTheme> {
+	const file = zip.files[path];
+	if (!file || depth > 5) return { colors: {}, tokenColors: [] };
+	const json = JSON.parse(stripJsonComments(await file.async('string'), { trailingCommas: true }));
+
+	const parent: JSONTheme =
+		typeof json.include === 'string'
+			? await loadJSONTheme(resolveZipPath(path, json.include), zip, depth + 1)
+			: { colors: {}, tokenColors: [] };
+
+	let tokenColors: unknown[] = [];
+	if (Array.isArray(json.tokenColors)) {
+		tokenColors = json.tokenColors;
+	} else if (typeof json.tokenColors === 'string') {
+		tokenColors = await loadTokenColorsFile(resolveZipPath(path, json.tokenColors), zip);
+	}
+
+	return {
+		type: json.type ?? parent.type,
+		colors: { ...parent.colors, ...(json.colors ?? {}) },
+		// Later rules win in VS Code, but our lookup takes the first match, so the theme's own rules go first.
+		tokenColors: [...tokenColors, ...parent.tokenColors]
+	};
+}
+
+async function loadTokenColorsFile(path: string, zip: JSZip): Promise<unknown[]> {
+	const file = zip.files[path];
+	if (!file) return [];
+	const text = await file.async('string');
+	if (text.trimStart().startsWith('<?xml')) {
+		dPlistParse ??= ((await import('@plist/parse')) as { parse: (input: string | ArrayBuffer) => unknown }).parse;
+		const settings = (dPlistParse(text) as { settings?: unknown }).settings;
+		return Array.isArray(settings) ? settings : [];
+	}
+	const json = JSON.parse(stripJsonComments(text, { trailingCommas: true }));
+	return Array.isArray(json) ? json : Array.isArray(json.tokenColors) ? json.tokenColors : [];
 }
 
 /**
@@ -418,44 +514,24 @@ async function readPlistFile(
 		sf.GetForeground('constant.language') ?? sf.GetForeground('string');
 	tc.accent2 = sf.GetForeground('constant.numeric');
 	tc.highlight = sf.GetForeground('lineHighlight');
-	tc.border1 = sf.GetForeground('editor.border');
-
-	const cs = new ColorScheme(themeType);
+	const cs = new ColorScheme(modeOf(tc.theme900 ?? tc.theme600, themeType));
 	cs.assignColorsSafe(tc);
 
 	return cs;
 }
 
-/**
- * Reads and parses a JSON file, extracting color scheme details from it.
- */
-function readJSONFile(filestr: string, colorTheme: ThemeType): ColorScheme {
-	const theme_json = JSON.parse(
-		stripJsonComments(filestr, { trailingCommas: true })
+/** Maps a resolved JSON theme onto the site's palette. */
+function readJSONTheme(theme: JSONTheme, declared: ThemeType): ColorScheme {
+	const sf = new ScopeFinder('json', theme.tokenColors);
+	const { mode, colors, vars } = mapWorkbenchTheme(
+		theme.colors,
+		(scope) => sf.GetForeground(scope),
+		declared,
+		theme.type
 	);
-
-	const themec = theme_json['colors'];
-	const tokenc = theme_json['tokenColors'];
-
-	const sf = new ScopeFinder('json', tokenc);
-	const tc: ThemeColors = {};
-
-	tc.theme900 = themec['sideBar.background'];
-	tc.theme600 = themec['editor.background'];
-	tc.theme300 = themec['input.background'];
-	tc.text =
-		sf.GetForeground('constant.other') ||
-		sf.GetForeground('variable.other.constant') ||
-		sf.GetForeground('constant.other.color') ||
-		sf.GetForeground('constant');
-	tc.accent1 = sf.GetForeground('string');
-	tc.accent2 = sf.GetForeground('variable.parameter');
-	tc.highlight = themec['editor.lineHighlightBackground'];
-	tc.border1 = sf.GetForeground('editor.border');
-
-	const cs = new ColorScheme(colorTheme);
-	cs.assignColorsSafe(tc);
-
+	const cs = new ColorScheme(mode);
+	cs.assignColorsSafe(colors);
+	cs.vars = vars;
 	return cs;
 }
 
@@ -488,6 +564,11 @@ export function changeColorVariables(cs: ColorScheme) {
 		'--system',
 		`color-mix(in srgb, ${cs.theme900} 50%, ${cs.system} 50%)`
 	);
+	for (const name of THEME_VARS) {
+		const v = cs.vars?.[name];
+		if (v) root.style.setProperty(`--${name}`, v);
+		else root.style.removeProperty(`--${name}`);
+	}
 	document.documentElement.setAttribute('data-theme', cs.theme);
 
 	// Mirror the theme into a cookie so the server can render the same
@@ -577,6 +658,7 @@ export function setDefaultColorScheme(
 			themeId: '',
 			themeAuthor: 'efeenesc',
 			themeIcon: extIcon!,
+			iconUrl: '/beige_icon.jpg',
 			themeName: 'Beige'
 		},
 		newTheme.name,

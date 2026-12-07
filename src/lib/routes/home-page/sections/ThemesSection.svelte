@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
+	import { page } from '$app/state';
 	import { VSFilterBody, type VSExtension } from '@apptypes/vs-types';
 	import { getFilteredResults, activeThemeVariantName } from '@services/vs-theme';
 	import { localStorageService } from '@services/local-storage';
@@ -8,15 +9,9 @@
 	import SectionTitle from '@components/SectionTitle.svelte';
 	import { deferLoad } from '@directives/deferload';
 	import beigeIcon from '@icons/beigeiconb64';
+	import { FAVORITE_THEME_IDS } from '$lib/data/favorite-themes';
 
-	const favoriteThemes = [
-		'0',
-		'c56274bf-4605-4ffe-8302-a1c94ca32e76', // Noir
-		'f5d7ffda-c1d6-4070-ba80-803c705a1ee6', // Monokai Pro
-		'469aea7c-9f56-40d2-bf75-2874886663be', // C64 Purple Soft
-		'043cbe69-59a0-4952-a548-2366587a1226', // Github Theme (Thomas Pink)
-		'26a529c9-2654-4b95-a63f-02f6a52429e6' // One Dark Pro
-	];
+	let { favoriteThemes: ssrFavorites = [] }: { favoriteThemes?: VSExtension[] } = $props();
 
 	const beige = {
 		publisher: {
@@ -43,12 +38,15 @@
 		deploymentType: 0
 	} satisfies VSExtension;
 
-	let favorites = $state<VSExtension[]>(
-		favoriteThemes.map((id) => (id === '0' ? beige : ({ extensionId: id } as VSExtension)))
-	);
+	let favorites = $state<VSExtension[]>([
+		beige,
+		...FAVORITE_THEME_IDS.map(
+			(id) => untrack(() => ssrFavorites).find((e) => e.extensionId === id) ?? ({ extensionId: id } as VSExtension)
+		)
+	]);
 
-	let themeName = $state('Beige');
-	let themeAuthor = $state('efeenesc');
+	let themeName = $state(page.data.ssrThemeMeta?.name ?? 'Beige');
+	let themeAuthor = $state(page.data.ssrThemeMeta?.author ?? 'efeenesc');
 
 	const palette = [
 		{ name: 'base', v: '--theme-900' },
@@ -68,7 +66,7 @@
 		[
 			{ t: '  "workbench.colorTheme"', c: key },
 			{ t: ': ', c: punct },
-			{ t: `"${$activeThemeVariantName || themeName}"`, c: str },
+			{ t: `"${$activeThemeVariantName || page.data.ssrThemeVariant || themeName}"`, c: str },
 			{ t: ',', c: punct }
 		],
 		[
@@ -86,7 +84,8 @@
 	]);
 
 	async function loadFavorites() {
-		const ids = favoriteThemes.filter((id) => id !== '0');
+		const ids = favorites.filter((f) => f.displayName === undefined).map((f) => f.extensionId);
+		if (!ids.length) return;
 		const filter = new VSFilterBody();
 		filter.addExtensionIds(ids);
 		filter.setPage(1, ids.length);
@@ -127,14 +126,14 @@
 			<span class="size-3 rounded-full bg-[#ff5f57]"></span>
 			<span class="size-3 rounded-full bg-[#febc2e]"></span>
 			<span class="size-3 rounded-full bg-[#28c840]"></span>
-			<span class="ml-3 font-mono text-xs text-contrast/60">settings.json</span>
+			<span class="ml-3 font-mono text-xs text-muted">settings.json</span>
 		</div>
-		<pre class="overflow-x-auto py-4 font-mono text-[13px] leading-6 sm:text-sm"><code>{#each lines as line, i (i)}<span class="flex {i === 1 ? 'bg-highlight' : ''}"><span class="inline-block w-10 shrink-0 select-none pr-4 text-right text-contrast/30">{i + 1}</span><span class="pr-4">{#each line as tok, j (j)}<span class={tok.c}>{tok.t}</span>{/each}</span></span>{/each}</code></pre>
+		<pre class="overflow-x-auto py-4 font-mono text-[13px] leading-6 sm:text-sm"><code>{#each lines as line, i (i)}<span class="flex {i === 1 ? 'bg-highlight' : ''}"><span class="inline-block w-10 shrink-0 select-none pr-4 text-right {i === 1 ? 'text-line-number-active' : 'text-line-number'}">{i + 1}</span><span class="pr-4">{#each line as tok, j (j)}<span class={tok.c}>{tok.t}</span>{/each}</span></span>{/each}</code></pre>
 		<figcaption class="grid grid-cols-7 border-t border-black/5 dark:border-white/5">
 			{#each palette as p (p.v)}
 				<div class="flex flex-col">
 					<span class="h-8 w-full sm:h-10" style="background: var({p.v})"></span>
-					<span class="truncate px-1 py-1.5 text-center font-mono text-[10px] text-contrast/60 sm:text-[11px]"
+					<span class="truncate px-1 py-1.5 text-center font-mono text-[10px] text-muted sm:text-[11px]"
 						>{p.name}</span
 					>
 				</div>
@@ -148,7 +147,7 @@
 		{/each}
 	</div>
 
-	<button type="button" class="ui-pill mt-4 self-start" onclick={() => themeDrawerOpen.set(true)}>
+	<button type="button" class="ui-pill ui-pill-primary mt-4 self-start" onclick={() => themeDrawerOpen.set(true)}>
 		Browse all marketplace themes
 	</button>
 </div>

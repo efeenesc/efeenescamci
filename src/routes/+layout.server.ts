@@ -1,5 +1,11 @@
 import type { LayoutServerLoad } from './$types';
-import { parseTheme, buildThemeCss, THEME_COOKIE } from '$lib/services/theme-cookie';
+import {
+	parseTheme,
+	buildThemeCss,
+	parseThemeMeta,
+	THEME_COOKIE,
+	THEME_META_COOKIE
+} from '$lib/services/theme-cookie';
 
 /**
  * SSR theme fidelity pass.
@@ -17,11 +23,19 @@ import { parseTheme, buildThemeCss, THEME_COOKIE } from '$lib/services/theme-coo
  */
 export const load = (({ cookies }) => {
 	let ssrThemeCss: string | null = null;
+	let ssrThemeVariant: string | null = null;
 	try {
 		const cs = parseTheme(cookies.get(THEME_COOKIE));
-		if (cs) ssrThemeCss = buildThemeCss(cs);
+		if (cs) {
+			ssrThemeCss = buildThemeCss(cs);
+			ssrThemeVariant = cs.name || null;
+		}
 	} catch {
 		// Cookie access/parse failed — fall back to the default palette.
 	}
-	return { ssrThemeCss };
+	return {
+		ssrThemeCss,
+		ssrThemeVariant,
+		ssrThemeMeta: parseThemeMeta(cookies.get(THEME_META_COOKIE))
+	};
 }) satisfies LayoutServerLoad;

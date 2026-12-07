@@ -34,6 +34,48 @@ const REQUIRED_COLOR_FIELDS = [
 	'system'
 ] as const;
 
+/** Optional workbench colours, each exposed as `--<name>`; components fall back when one is missing. */
+export const THEME_VARS = [
+	'selection',
+	'scrollbar',
+	'scrollbar-hover',
+	'link',
+	'link-hover',
+	'code-bg',
+	'code-fg',
+	'quote-bg',
+	'quote-border',
+	'line-number',
+	'line-number-active',
+	'focus',
+	'progress',
+	'list-hover',
+	'list-active',
+	'list-match',
+	'menu-bg',
+	'menu-border',
+	'shadow',
+	'muted',
+	'button-bg',
+	'button-fg',
+	'error',
+	'warning'
+] as const;
+
+export type ThemeVar = (typeof THEME_VARS)[number];
+export type ThemeVars = Partial<Record<ThemeVar, string>>;
+
+/** Keeps only known names with hex values; one bad entry shouldn't cost the whole palette. */
+export function sanitizeThemeVars(raw: unknown): ThemeVars {
+	const out: ThemeVars = {};
+	if (!raw || typeof raw !== 'object') return out;
+	for (const name of THEME_VARS) {
+		const v = (raw as Record<string, unknown>)[name];
+		if (typeof v === 'string' && HEX.test(v)) out[name] = v;
+	}
+	return out;
+}
+
 /** Fields that may legitimately be empty (a theme without a highlight). */
 const OPTIONAL_COLOR_FIELDS = ['highlight', 'highlight_solid'] as const;
 
@@ -52,6 +94,7 @@ export interface SsrTheme {
 	highlight: string;
 	highlight_solid: string;
 	system: string;
+	vars: ThemeVars;
 }
 
 /** Serializes the CSS-relevant subset of a ColorScheme for the cookie. */
@@ -70,7 +113,8 @@ export function serializeTheme(cs: ColorScheme): string {
 		inverse: cs.inverse,
 		highlight: cs.highlight,
 		highlight_solid: cs.highlight_solid,
-		system: cs.system
+		system: cs.system,
+		vars: sanitizeThemeVars(cs.vars)
 	});
 }
 
@@ -124,7 +168,8 @@ export function parseTheme(raw: string | null | undefined): SsrTheme | null {
 		inverse: o.inverse as string,
 		highlight: (o.highlight as string) || '',
 		highlight_solid: (o.highlight_solid as string) || '',
-		system: o.system as string
+		system: o.system as string,
+		vars: sanitizeThemeVars(o.vars)
 	};
 }
 
@@ -163,7 +208,11 @@ export function buildThemeCss(cs: SsrTheme): string {
 		] as [string, string][]
 	).map(([cssVar, token]) => [cssVar, `var(--${cs.theme}-system-${token})`]);
 
-	const all = [...declarations, ...systemPalette].filter(
+	const vars = THEME_VARS.filter((name) => cs.vars[name]).map(
+		(name) => [`--${name}`, cs.vars[name]!] as [string, string]
+	);
+
+	const all = [...declarations, ...vars, ...systemPalette].filter(
 		([, value]) => value !== ''
 	);
 
@@ -187,4 +236,40 @@ export function themeCookieAttributes(): string {
 export function buildThemeStyleTag(css: string | null | undefined): string {
 	if (!css) return '';
 	return `<style>${css}</style>`;
+}
+export const THEME_META_COOKIE = 'vs_theme_meta';
+
+export interface ThemeMeta {
+	name: string;
+	author: string;
+	icon: string;
+	/** Marketplace extension id; empty for the built-in Beige. */
+	id: string;
+}
+
+export const DEFAULT_THEME_META: ThemeMeta = { name: 'Beige', author: 'efeenesc', icon: '/beige_icon.jpg', id: '' };
+
+const MAX_META_TEXT = 120;
+const ICON_URL = /^(\/[^/\\]|https:\/\/[a-z0-9.-]+\.(vsassets\.io|visualstudio\.com)\/)/i;
+
+export function serializeThemeMeta(meta: ThemeMeta): string {
+	return JSON.stringify(meta);
+}
+
+/** The cookie is a public input: only short strings and an icon on our origin or the marketplace CDN pass. */
+export function parseThemeMeta(raw: string | null | undefined): ThemeMeta | null {
+	if (!raw) return null;
+	let o: unknown;
+	try {
+		o = JSON.parse(raw);
+	} catch {
+		return null;
+	}
+	if (!o || typeof o !== 'object') return null;
+	const { name, author, icon, id = '' } = o as Record<string, unknown>;
+	if (typeof name !== 'string' || !name || name.length > MAX_META_TEXT) return null;
+	if (typeof author !== 'string' || author.length > MAX_META_TEXT) return null;
+	if (typeof icon !== 'string' || icon.length > 1024 || (icon && !ICON_URL.test(icon))) return null;
+	if (typeof id !== 'string' || !/^[0-9a-f-]{0,64}$/i.test(id)) return null;
+	return { name, author, icon, id };
 }

@@ -4,6 +4,8 @@ declare global {
 		// interface Error {}
 		interface PageData {
 			blogPost?: FullBlog | null;
+			ssrThemeMeta?: import('$lib/services/theme-cookie').ThemeMeta | null;
+			ssrThemeVariant?: string | null;
 		}
 		// interface Platform {}
 	}

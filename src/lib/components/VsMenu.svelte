@@ -1,5 +1,24 @@
+<script lang="ts" module>
+	import type { VSExtension as Ext } from '@apptypes/vs-types';
+	import { VSSortBy as Sort } from '@apptypes/vs-types';
+
+	type Listing = { results: Ext[]; page: number; total: number };
+
+	const MAX_CACHED_LISTINGS = 20;
+	const listings = new Map<string, Listing>();
+	const lastView = { query: '', sortBy: Sort.InstallCount, scrollTop: 0 };
+
+	function remember(key: string, listing: Listing) {
+		listings.delete(key);
+		listings.set(key, listing);
+		if (listings.size > MAX_CACHED_LISTINGS) listings.delete(listings.keys().next().value!);
+	}
+</script>
+
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { slide } from 'svelte/transition';
+	import { cubicOut } from 'svelte/easing';
 	import { VSFilterBody, VSSortBy, type VSExtension } from '@apptypes/vs-types';
 	import {
 		getFilteredResults,
@@ -21,8 +40,8 @@
 		{ label: 'Newest', value: VSSortBy.PublishedDate }
 	];
 
-	let query = $state('');
-	let sortBy = $state(VSSortBy.InstallCount);
+	let query = $state(lastView.query);
+	let sortBy = $state(lastView.sortBy);
 	let results = $state<VSExtension[]>([]);
 	let page = $state(0);
 	let total = $state(0);
@@ -30,6 +49,8 @@
 	let error = $state(false);
 
 	let variants = $state<ColorScheme[]>([]);
+	let themeName = $state<string | null>(null);
+	let themeAuthor = $state<string | null>(null);
 	let variantsOpen = $state(false);
 	let variantFilter = $state('');
 
@@ -53,6 +74,8 @@
 
 	function readCurrentTheme() {
 		variants = getLocalThemeVariants() ?? [];
+		themeName = localStorageService.get('theme_name');
+		themeAuthor = localStorageService.get('theme_author');
 	}
 
 	async function load(reset: boolean) {
@@ -60,6 +83,16 @@
 		controller?.abort();
 		const ctrl = new AbortController();
 		controller = ctrl;
+
+		const key = searching ? `q:${query.trim().toLowerCase()}` : `s:${sortBy}`;
+		const hit = reset ? listings.get(key) : undefined;
+		if (hit) {
+			({ results, page, total } = hit);
+			loading = false;
+			error = false;
+			requestAnimationFrame(fillViewport);
+			return;
+		}
 
 		const nextPage = reset ? 1 : page + 1;
 		const filter = new VSFilterBody();
@@ -92,6 +125,7 @@
 					?.find((m) => m.metadataType === 'ResultCount')
 					?.metadataItems.find((i) => i.name === 'TotalCount')?.count ?? 0;
 			page = nextPage;
+			remember(key, { results, page, total });
 		} catch {
 			if (!ctrl.signal.aborted) error = true;
 		} finally {
@@ -128,7 +162,9 @@
 
 	onMount(() => {
 		readCurrentTheme();
+		const restoreScroll = listings.has(searching ? `q:${query.trim().toLowerCase()}` : `s:${sortBy}`);
 		void load(true);
+		if (restoreScroll) requestAnimationFrame(() => scroller?.scrollTo({ top: lastView.scrollTop }));
 
 		const unsubStorage = localStorageService.valueChanges.subscribe((change) => {
 			if (change && change.key.startsWith('theme')) readCurrentTheme();
@@ -143,6 +179,7 @@
 		if (sentinel) observer.observe(sentinel);
 
 		return () => {
+			Object.assign(lastView, { query, sortBy });
 			unsubStorage();
 			observer.disconnect();
 			controller?.abort();
@@ -160,8 +197,8 @@
 		</span>
 	{/snippet}
 
-	{#if variants.length > 1 && currentVariant}
-		<section class="mx-5 mb-4 shrink-0 overflow-hidden rounded-2xl bg-theme-600 ring-1 ring-black/5 dark:ring-white/10">
+	<section class="mx-5 mb-4 shrink-0 overflow-hidden rounded-2xl bg-theme-600 ring-1 ring-black/5 dark:ring-white/10">
+		{#if variants.length > 1 && currentVariant}
 			<button
 				type="button"
 				aria-expanded={variantsOpen}
@@ -172,59 +209,67 @@
 				{@render swatch(currentVariant, 'h-8 w-12')}
 				<span class="flex min-w-0 grow flex-col">
 					<span class="truncate text-sm font-semibold text-contrast">{currentVariant.name}</span>
-					<span class="text-xs text-contrast/60">{variants.length} variants</span>
+					<span class="text-xs text-muted">{variants.length} variants</span>
 				</span>
 				<svg
 					viewBox="0 0 16 16"
-					class="size-4 shrink-0 fill-none stroke-contrast transition-transform {variantsOpen ? 'rotate-180' : ''}"
+					class="size-4 shrink-0 fill-none stroke-contrast transition-transform duration-300 {variantsOpen ? 'rotate-180' : ''}"
 					stroke-width="2"
 					aria-hidden="true"><path d="M4 6l4 4 4-4" stroke-linecap="round" stroke-linejoin="round" /></svg
 				>
 			</button>
+		{:else}
+			<div class="flex items-center gap-3 p-3">
+				{#if variants[0]}{@render swatch(variants[0], 'h-8 w-12')}{/if}
+				<span class="flex min-w-0 grow flex-col">
+					<span class="truncate text-sm font-semibold text-contrast">{variants[0]?.name ?? themeName ?? 'Beige'}</span>
+					<span class="truncate text-xs text-muted">{themeAuthor ?? 'efeenesc'}</span>
+				</span>
+			</div>
+		{/if}
 
-			{#if variantsOpen}
-				<div id="variant-list" class="border-t border-black/5 p-2 dark:border-white/10">
-					{#if variants.length > 8}
-						<input
-							bind:value={variantFilter}
-							type="search"
-							placeholder="Filter variants"
-							aria-label="Filter variants"
-							class="mb-2 h-9 w-full rounded-lg bg-theme-900 px-3 text-sm text-contrast placeholder:text-contrast/45 focus:outline-none focus:ring-2 focus:ring-accent1"
-						/>
-					{/if}
-					<ul class="grid max-h-64 grid-cols-1 gap-1 overflow-y-auto overscroll-contain p-0.5 sm:grid-cols-2" role="radiogroup" aria-label="Variants">
-						{#each filteredVariants as v (v.name)}
-							{@const selected = v.name === currentVariant.name}
-							<li>
-								<button
-									type="button"
-									role="radio"
-									aria-checked={selected}
-									onclick={() => setThemeVariant(v)}
-									class="flex w-full items-center gap-2.5 rounded-xl p-2 text-left transition-colors {selected
-										? 'bg-theme-900 ring-2 ring-accent1'
-										: 'hover:bg-theme-900'}"
-								>
-									{@render swatch(v, 'h-7 w-10')}
-									<span class="flex min-w-0 flex-col">
-										<span class="truncate text-[13px] font-semibold leading-tight text-contrast">{v.name}</span>
-										<span class="text-[11px] text-contrast/55">{v.theme === 'dark' ? 'Dark' : 'Light'}</span>
-									</span>
-								</button>
-							</li>
-						{:else}
-							<li class="col-span-full p-3 text-center text-xs text-contrast/60">No variants match.</li>
-						{/each}
-					</ul>
-				</div>
-			{/if}
-		</section>
-	{/if}
+		{#if variantsOpen && variants.length > 1 && currentVariant}
+			<div id="variant-list" transition:slide={{ duration: 280, easing: cubicOut }} class="border-t border-black/5 p-2 dark:border-white/10">
+				{#if variants.length > 8}
+					<input
+						bind:value={variantFilter}
+						type="search"
+						placeholder="Filter variants"
+						aria-label="Filter variants"
+						class="mb-2 h-9 w-full rounded-lg bg-theme-900 px-3 text-sm text-contrast placeholder:text-contrast/45 focus:outline-none focus:ring-2 focus:ring-focus"
+					/>
+				{/if}
+				<ul class="grid max-h-64 grid-cols-1 gap-1 overflow-y-auto overscroll-contain p-0.5 sm:grid-cols-2" role="radiogroup" aria-label="Variants">
+					{#each filteredVariants as v, i (`${i}:${v.name}`)}
+						{@const selected = v.name === currentVariant.name}
+						<li>
+							<button
+								type="button"
+								role="radio"
+								aria-checked={selected}
+								onclick={() => setThemeVariant(v)}
+								class="flex w-full items-center gap-2.5 rounded-xl p-2 text-left transition-colors {selected
+									? 'bg-theme-900 ring-2 ring-accent1'
+									: 'hover:bg-theme-900'}"
+							>
+								{@render swatch(v, 'h-7 w-10')}
+								<span class="flex min-w-0 flex-col">
+									<span class="truncate text-[13px] font-semibold leading-tight text-contrast">{v.name}</span>
+									<span class="text-[11px] text-muted">{v.theme === 'dark' ? 'Dark' : 'Light'}</span>
+								</span>
+							</button>
+						</li>
+					{:else}
+						<li class="col-span-full p-3 text-center text-xs text-muted">No variants match.</li>
+					{/each}
+				</ul>
+			</div>
+		{/if}
+	</section>
 
 	<div class="shrink-0 px-5">
 		<label
-			class="flex h-11 items-center gap-2 rounded-full bg-theme-600 pl-4 pr-1.5 ring-1 ring-black/10 focus-within:ring-2 focus-within:ring-accent1 dark:ring-white/10"
+			class="flex h-11 items-center gap-2 rounded-full bg-theme-600 pl-4 pr-1.5 ring-1 ring-black/10 focus-within:ring-2 focus-within:ring-focus dark:ring-white/10"
 		>
 			<MagnifyingGlass class="size-4 shrink-0 fill-contrast opacity-50" />
 			<span class="sr-only">Search the VS Code marketplace</span>
@@ -252,7 +297,7 @@
 
 		<div class="mt-3 flex h-8 items-center justify-between gap-2 text-xs">
 			{#if searching}
-				<span class="truncate text-contrast/60">
+				<span class="truncate text-muted">
 					{loading && results.length === 0 ? 'Searching…' : `Results for “${query.trim()}”`}
 				</span>
 			{:else}
@@ -276,10 +321,10 @@
 		</div>
 	</div>
 
-	<div bind:this={scroller} class="mt-2 min-h-0 grow overflow-y-auto overscroll-contain px-3 pb-6">
-		<ul class="grid grid-cols-1 gap-0.5 lg:grid-cols-2">
+	<div bind:this={scroller} onscroll={() => (lastView.scrollTop = scroller?.scrollTop ?? 0)} class="mt-2 min-h-0 grow overflow-y-auto overscroll-contain px-3 pb-6">
+		<ul class="flex flex-col gap-0.5">
 			{#each results as ext (ext.extensionId)}
-				<li><VsCard cardInfo={ext} /></li>
+				<li><VsCard cardInfo={ext} match={query} /></li>
 			{/each}
 			{#if loading}
 				{#each Array(results.length ? 3 : 8) as _, i (i)}
@@ -289,14 +334,14 @@
 		</ul>
 
 		{#if error}
-			<div class="flex flex-col items-center gap-3 px-6 py-10 text-center text-sm text-contrast/70">
+			<div class="flex flex-col items-center gap-3 px-6 py-10 text-center text-sm text-error">
 				Couldn't reach the VS Code marketplace.
-				<button type="button" class="ui-pill" onclick={() => load(results.length === 0)}>Try again</button>
+				<button type="button" class="ui-pill ui-pill-primary"onclick={() => load(results.length === 0)}>Try again</button>
 			</div>
 		{:else if !loading && results.length === 0}
-			<p class="px-6 py-10 text-center text-sm text-contrast/60">No themes match “{query.trim()}”.</p>
+			<p class="px-6 py-10 text-center text-sm text-muted">No themes match “{query.trim()}”.</p>
 		{:else if !loading && !hasMore && results.length > 0}
-			<p class="py-6 text-center text-xs text-contrast/40">That's every theme.</p>
+			<p class="py-6 text-center text-xs text-contrast/40">All results shown</p>
 		{/if}
 		<div bind:this={sentinel} class="h-px"></div>
 	</div>

@@ -33,7 +33,7 @@ function toReadableDate(date: string): string {
 	return `${monthName} ${day}, ${year}`;
 }
 
-function mapToReadableDate(res: BlogQueryResult): BlogQueryResult {
+export function mapToReadableDate(res: BlogQueryResult): BlogQueryResult {
 	return {
 		total: res.total,
 		briefs: res.briefs.map((v) => ({

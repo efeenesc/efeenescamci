@@ -1,12 +1,14 @@
 <script lang="ts">
-	import { heading } from '@stores/heading-toc';
+	import HeadingAnchor from './HeadingAnchor.svelte';
+	import { heading, headingSlug } from '@stores/heading-toc';
 
 	let { title }: { title: string } = $props();
 </script>
 
 <h1
+	id={headingSlug(title)}
 	use:heading
-	class="mb-4 self-start text-xl font-extrabold text-foreground antialiased md:text-2xl lg:text-3xl"
+	class="link-icon mb-4 self-start text-2xl font-extrabold text-accent1 antialiased md:text-3xl lg:text-4xl"
 >
-	{title}
+	{title}<HeadingAnchor text={title} />
 </h1>

@@ -39,6 +39,8 @@ export class ColorScheme implements ThemeColors {
 	border1: string;
 	system: string;
 
+	vars: Record<string, string> = {};
+
 	[key: string]: unknown;
 
 	// Constructor configures fallbacks and essential colors based on light/dark theme

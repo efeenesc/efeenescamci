@@ -21,6 +21,7 @@ export class MarkdownLexer {
 	private textbuf: string[] = [];
 
 	tokenize(input: string): LexNode[] {
+		input = input.replace(/\r\n?/g, '\n');
 		for (let i = 0; i < input.length; i++) {
 			const ch = input[i];
 			const tok = this.charmap(ch);

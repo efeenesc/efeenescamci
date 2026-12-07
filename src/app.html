@@ -2,17 +2,6 @@
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
-		<!--
-			Pre-paint theme application. Runs synchronously before the first
-			paint so a returning visitor never sees the default Beige Light
-			scheme flash before their saved theme lands. Priority:
-			  1. the theme service's localStorage record ('theme_val')
-			  2. the SSR cookie mirror ('vs_theme', written by vs-theme.ts)
-			  3. the OS color scheme preference (Beige Dark if dark)
-			The mapping below mirrors changeColorVariables() in
-			src/lib/services/vs-theme.ts — keep the two in sync. The Beige
-			Dark fallback values below mirror setDefaultColorScheme() there.
-		-->
 		<script>
 			(function () {
 				try {
@@ -34,9 +23,6 @@
 					var root = document.documentElement;
 
 					if (!cs) {
-						// No saved theme: follow the OS. Light is already the
-						// :root default in app.css; dark needs the Beige Dark
-						// palette applied explicitly.
 						var prefersDark =
 							window.matchMedia &&
 							window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -69,9 +55,6 @@
 					set('--theme-600', cs.theme600);
 					set('--theme-300', cs.theme300);
 					set('--foreground', cs.text);
-					// Same accent fallback as changeColorVariables(): an accent
-					// identical to the text color would be invisible, so the
-					// secondary accent steps in.
 					set(
 						'--accent1',
 						cs.accent1 === cs.text ? cs.accent2 || cs.accent1 : cs.accent1
@@ -88,10 +71,16 @@
 							'color-mix(in srgb, ' + cs.theme900 + ' 50%, ' + cs.system + ' 50%)'
 						);
 					}
+					if (cs.vars && typeof cs.vars === 'object') {
+						for (var k in cs.vars) {
+							var v = cs.vars[k];
+							if (/^[a-z-]+$/.test(k) && /^#[0-9a-fA-F]{3,8}$/.test(v)) {
+								root.style.setProperty('--' + k, v);
+							}
+						}
+					}
 					root.setAttribute('data-theme', cs.theme);
-				} catch (e) {
-					/* Theme application is best-effort; defaults remain. */
-				}
+				} catch (e) {}
 			})();
 		</script>
 		<link rel="icon" href="%sveltekit.assets%/favicon.ico" />
