@@ -21,7 +21,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     env:
-      PUBLIC_API_URL: https://api.efeenescamci.com
+      API_URL: https://api.efeenescamci.com
 
     steps:
       - name: Checkout

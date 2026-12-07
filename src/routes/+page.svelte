@@ -11,5 +11,5 @@
 	<section class="min-w-0"><AboutSection /></section>
 	<section class="min-w-0"><ThemesSection favoriteThemes={data.favoriteThemes} /></section>
 	<section class="min-w-0"><ExperimentsSection /></section>
-	<section class="min-w-0"><BlogSection initialPosts={data.latestPosts} /></section>
+	<section class="min-w-0"><BlogSection posts={data.latestPosts} /></section>
 </div>
