@@ -148,40 +148,46 @@ b {
 }
 
 .link-icon {
+	position: relative;
+	width: fit-content;
+	max-width: calc(100% - 1lh - 10px);
 	scroll-margin-top: 100px;
 }
-/* Scoped under the heading so blog link styles (.markdown a) don't reset its spacing and colour. */
+/* Scoped under the heading so blog link styles (.markdown a) don't reset it. */
 .link-icon > .heading-anchor {
-	display: inline-block;
-	width: 0.55em;
-	height: 0.55em;
-	margin-left: 0.3em;
-	padding: 0.2em;
-	box-sizing: content-box;
-	vertical-align: 0.05em;
-	border-radius: 0.3em;
-	color: var(--contrast);
-	opacity: 0.25;
-	transition:
-		opacity 200ms,
-		color 200ms;
+	position: absolute;
+	top: 0;
+	left: calc(100% + 10px);
+	height: 1lh;
+	aspect-ratio: 1/1;
+	border-radius: 10px;
+}
+.link-icon > .heading-anchor::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	background: var(--theme-600);
+	opacity: 50%;
+	transition: opacity 300ms;
 }
 .link-icon > .heading-anchor::after {
 	content: '';
-	display: block;
-	width: 100%;
-	height: 100%;
-	background-color: currentColor;
+	position: absolute;
+	inset: 15%;
+	background-color: var(--contrast);
+	opacity: 50%;
 	mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M9.16488 17.6505C8.92513 17.8743 8.73958 18.0241 8.54996 18.1336C7.62175 18.6695 6.47816 18.6695 5.54996 18.1336C5.20791 17.9361 4.87912 17.6073 4.22153 16.9498C3.56394 16.2922 3.23514 15.9634 3.03767 15.6213C2.50177 14.6931 2.50177 13.5495 3.03767 12.6213C3.23514 12.2793 3.56394 11.9505 4.22153 11.2929L7.04996 8.46448C7.70755 7.80689 8.03634 7.47809 8.37838 7.28062C9.30659 6.74472 10.4502 6.74472 11.3784 7.28061C11.7204 7.47809 12.0492 7.80689 12.7068 8.46448C13.3644 9.12207 13.6932 9.45086 13.8907 9.7929C14.4266 10.7211 14.4266 11.8647 13.8907 12.7929C13.7812 12.9825 13.6314 13.1681 13.4075 13.4078M10.5919 10.5922C10.368 10.8319 10.2182 11.0175 10.1087 11.2071C9.57284 12.1353 9.57284 13.2789 10.1087 14.2071C10.3062 14.5492 10.635 14.878 11.2926 15.5355C11.9502 16.1931 12.279 16.5219 12.621 16.7194C13.5492 17.2553 14.6928 17.2553 15.621 16.7194C15.9631 16.5219 16.2919 16.1931 16.9495 15.5355L19.7779 12.7071C20.4355 12.0495 20.7643 11.7207 20.9617 11.3787C21.4976 10.4505 21.4976 9.30689 20.9617 8.37869C20.7643 8.03665 20.4355 7.70785 19.7779 7.05026C19.1203 6.39267 18.7915 6.06388 18.4495 5.8664C17.5212 5.3305 16.3777 5.3305 15.4495 5.8664C15.2598 5.97588 15.0743 6.12571 14.8345 6.34955' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
 	mask-size: 100% 100%;
 }
-.link-icon:hover > .heading-anchor {
-	opacity: 0.6;
+.link-icon > .heading-anchor:hover::before,
+.link-icon > .heading-anchor:focus-visible::before {
+	opacity: 100%;
 }
-.link-icon > .heading-anchor:hover,
-.link-icon > .heading-anchor:focus-visible {
-	opacity: 1;
-	color: var(--color, var(--accent1));
+.link-icon > .heading-anchor:hover::after,
+.link-icon > .heading-anchor:focus-visible::after {
+	opacity: 100%;
+	background-color: var(--color, var(--accent1));
 }
 
 /*
