@@ -213,3 +213,12 @@ describe('markdown parser', () => {
 		expect(types).toContain('BLOCKCODE');
 	});
 });
+describe('line endings', () => {
+	it('parses CRLF markdown the same as LF', () => {
+		const md = '- one\n- two\n\n## Heading\n\nText';
+		const parse = (input: string) => new MarkdownParser().parse(new MarkdownLexer().tokenize(input));
+		const lf = parse(md);
+		const crlf = parse(md.replace(/\n/g, '\r\n'));
+		expect(crlf).toEqual(lf);
+	});
+});

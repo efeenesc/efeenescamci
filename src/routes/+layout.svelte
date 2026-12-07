@@ -20,10 +20,10 @@
 	import { buildThemeStyleTag } from '@services/theme-cookie';
 	import beigeIcon from '@icons/beigeiconb64';
 	import { correctOverflow } from '@directives/overflow';
-	import TopBar from '@components/TopBar.svelte';
+	import Dock from '@components/Dock.svelte';
+	import { staticToc } from '@services/static-toc';
 	import FakeLoadingBar from '@components/FakeLoadingBar.svelte';
 	import RippleBg from '@components/RippleBg.svelte';
-	import SidepanelToc from '@components/SidepanelToc.svelte';
 	import Footer from '@components/Footer.svelte';
 	import Drawer from '@components/Drawer.svelte';
 	import VsMenu from '@components/VsMenu.svelte';
@@ -34,8 +34,6 @@
 
 
 	let heroContent = $state<HTMLDivElement>();
-	let heroIdentity = $state<HTMLDivElement>();
-	let heroPhoto = $state<HTMLDivElement>();
 	let main = $state<HTMLElement>();
 
 	// Port of the AppComponent constructor: theme restore + gsap config.
@@ -106,30 +104,6 @@
 `
 		);
 
-		// Hero entrance: the photo frame settles in while the identity block
-		// rises beneath it. Skipped entirely under prefers-reduced-motion.
-		if (
-			pathname === '/' &&
-			heroIdentity &&
-			heroPhoto &&
-			!window.matchMedia('(prefers-reduced-motion: reduce)').matches
-		) {
-			gsap.from(heroPhoto, {
-				opacity: 0,
-				scale: 0.9,
-				duration: 0.7,
-				ease: 'back.out(1.5)',
-				delay: 0.15
-			});
-			gsap.from(heroIdentity, {
-				opacity: 0,
-				y: 24,
-				duration: 0.6,
-				ease: 'power3.out',
-				delay: 0.05
-			});
-		}
-
 		// Port of registerLoadingBarRouterMiddleware: start the fake loading bar
 		// on navigation start, complete it on navigation end. The store fires
 		// immediately with `null` on mount, which completes the initial load.
@@ -164,6 +138,17 @@
 
 	const pathname = $derived(page.url.pathname);
 	const blogPost = $derived(page.data.blogPost);
+	const fallbackToc = $derived(staticToc(pathname, blogPost?.content));
+	const SITE_TITLE = 'Efe Enes Çamcı';
+	const title = $derived(
+		blogPost
+			? `${blogPost.title} | ${SITE_TITLE}`
+			: pathname === '/404' || page.status === 404
+				? `Not found | ${SITE_TITLE}`
+				: page.error
+					? `Error | ${SITE_TITLE}`
+					: SITE_TITLE
+	);
 </script>
 
 <!--
@@ -175,6 +160,7 @@
 	that theme-cookie.parseTheme validated as strict hex.
 -->
 <svelte:head>
+	<title>{title}</title>
 	{@html buildThemeStyleTag(page.data.ssrThemeCss)}
 </svelte:head>
 
@@ -188,27 +174,19 @@
 
 <div
 	id="massive-container"
-	class="relative min-h-screen font-inter-tight"
+	class="relative flex min-h-screen flex-col font-inter-tight"
 	use:correctOverflow
 >
-	<!--
-		TopBar always renders — including in the SSR bytes — so its 7vh
-		spacer reserves the hero's offset from the very first frame (no
-		layout jump on hydration). It ships inert and only becomes
-		interactable once mounted (see TopBar.svelte).
-	-->
-	<TopBar onThemeButtonClicked={themeButtonClicked} />
 
 	<FakeLoadingBar />
 
 	<!--
-		Full-bleed hero banner: sits flush at the top of the page (pulled up
-		under the TopBar spacer via the translate), with no card rounding or
-		side margins. The ripple canvas fills it and a gradient at the bottom
+		Full-bleed hero banner: sits flush at the top of the page, with no
+		card rounding or side margins. The ripple canvas fills it and a gradient at the bottom
 		edge fades the hero surface into the page background, so the banner
 		dissolves into the page instead of floating on it.
 	-->
-	<div class="-mb-[7vh] -translate-y-[7vh] w-full overflow-hidden text-nowrap">
+	<div class="w-full overflow-hidden text-nowrap">
 		<div class="relative w-full">
 			<div
 				class="absolute inset-0 bg-theme-600"
@@ -220,7 +198,6 @@
 				class="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-theme-600/0 via-theme-900/50 to-theme-900 sm:h-40"
 				aria-hidden="true"
 			></div>
-			<div class="h-[7vh] w-full"></div>
 			<div
 				class="relative pb-8 sm:pb-10"
 				bind:this={heroContent}
@@ -238,14 +215,14 @@
 						the page content below.
 					-->
 					<div
-						class="mx-auto flex w-full max-w-3xl flex-col items-center gap-6 px-3 pt-6 sm:flex-row sm:justify-between sm:gap-10 sm:pt-12 xs:w-[80%] md:w-[60%] lg:w-[50%] xl:w-[40%]"
+						class="mx-auto flex w-full max-w-3xl flex-col items-center gap-6 px-3 pt-24 sm:flex-row sm:justify-between sm:gap-10 sm:pt-28 xs:w-[80%] md:w-[60%] lg:w-[50%] xl:w-[40%]"
 					>
 						<div
-							bind:this={heroIdentity}
 							class="order-2 flex flex-col items-center gap-4 sm:order-1 sm:items-start"
 						>
 							<h1
 								use:heading={{ excludeLink: true }}
+								data-hero
 								class="my-0 w-max text-4xl font-extrabold tracking-tight text-foreground xs:text-5xl lg:text-6xl"
 							>
 								Efe Enes Çamcı
@@ -254,7 +231,7 @@
 							<SocialLinks />
 						</div>
 
-						<div bind:this={heroPhoto} class="order-1 w-40 sm:order-2 sm:w-48 lg:w-52">
+						<div class="order-1 w-40 sm:order-2 sm:w-48 lg:w-52">
 							<div
 								class="rotate-2 rounded-[2.25rem] bg-theme-600/50 p-2 shadow-light ring-1 ring-black/10 backdrop-blur-sm transition-transform duration-300 hover:rotate-0 dark:ring-white/10"
 							>
@@ -269,10 +246,11 @@
 				{:else if blogPost}
 					<!-- Port of the blog page's header portal content -->
 					<div
-						class="relative z-10 flex h-full min-h-[260px] max-w-full flex-col items-center justify-center gap-2 self-center text-wrap pb-4 pt-2"
+						class="relative z-10 flex h-full min-h-[260px] max-w-full flex-col items-center justify-center gap-2 self-center text-wrap pb-4 pt-20"
 					>
 						<h1
 							use:heading={{ excludeLink: true }}
+								data-hero
 							class="w-full text-wrap break-words text-center text-3xl font-bold text-foreground lg:text-4xl"
 						>
 							{blogPost.title}
@@ -284,7 +262,7 @@
 				{:else if pathname === '/404'}
 					<!-- Port of the error page's header portal content -->
 					<div
-						class="relative z-10 flex h-full min-h-[260px] max-w-full flex-col items-center justify-center gap-2 self-center text-wrap pb-4 pt-2"
+						class="relative z-10 flex h-full min-h-[260px] max-w-full flex-col items-center justify-center gap-2 self-center text-wrap pb-4 pt-20"
 					>
 						<h1
 							class="w-full text-wrap break-words text-center text-5xl font-bold text-[#d53737]"
@@ -295,7 +273,7 @@
 							class="mb-4 block bg-theme-600 p-4 text-center text-xl text-foreground sm:hidden"
 						>
 							Whoops! This page seems to have wandered off somewhere.
-							<a href="/" class="ui-pill mt-3">
+							<a href="/" class="ui-pill ui-pill-primary mt-3">
 								Let's head back home
 							</a>
 						</p>
@@ -307,7 +285,7 @@
 
 	<div
 		id="contentarea"
-		class="bottom-0 grid h-min w-full xs:grid-cols-[10%_80%_10%] md:grid-cols-[20%_60%_20%] lg:grid-cols-[25%_50%_25%] xl:grid-cols-[30%_40%_30%]"
+		class="grid w-full grow xs:grid-cols-[10%_80%_10%] md:grid-cols-[20%_60%_20%] lg:grid-cols-[25%_50%_25%] xl:grid-cols-[30%_40%_30%]"
 	>
 		<div class="h-full w-full"></div>
 
@@ -318,17 +296,13 @@
 			is already narrower than the cap, so nothing changes there.
 		-->
 		<main
-			class="relative mx-auto size-full min-w-0 max-w-3xl px-3 pt-8 text-contrast antialiased transition-colors"
+			class="relative mx-auto flex w-full min-w-0 max-w-3xl flex-col px-3 pt-8 text-contrast antialiased transition-colors"
 			id="main"
 			bind:this={main}
 		>
-			<div class="absolute right-full top-0 hidden h-full pt-8 md:block">
-				<div class="sticky top-[8vh] w-max">
-					<SidepanelToc class="max-h-[84vh]" />
-				</div>
-			</div>
-			{@render children()}
+			<div class="grow">{@render children()}</div>
 			<footer class="w-full font-inter-tight"><Footer /></footer>
 		</main>
 	</div>
+	<Dock onThemeButtonClicked={themeButtonClicked} fallbackSections={fallbackToc} />
 </div>

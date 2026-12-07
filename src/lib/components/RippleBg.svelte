@@ -4,6 +4,7 @@
 	import { rippleCache } from '@services/ripple-cache';
 
 	let canvas = $state<HTMLCanvasElement>();
+	let drawn = $state(false);
 
 	let ctx: CanvasRenderingContext2D | undefined;
 	let CANVAS_WIDTH = 0;
@@ -227,6 +228,7 @@
 
 			ctx.drawImage(bitmap, cell.canvasX, cell.canvasY);
 		}
+		drawn = true;
 	}
 
 	const animate = () => {
@@ -320,4 +322,7 @@
 	});
 </script>
 
-<canvas bind:this={canvas} class="block h-full w-full bg-theme-600"></canvas>
+<canvas
+	bind:this={canvas}
+	class="block h-full w-full transition-opacity duration-1000 ease-out {drawn ? 'opacity-100' : 'opacity-0'}"
+></canvas>

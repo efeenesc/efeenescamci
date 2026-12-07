@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { ASTNode } from '@classes/markdown/parser.interface';
 	import MarkdownNode from './MarkdownNode.svelte';
-	import { heading } from '@stores/heading-toc';
+	import { heading, headingSlug } from '@stores/heading-toc';
+	import HeadingAnchor from './HeadingAnchor.svelte';
 	import { imageFullscreen } from '@directives/image-fullscreen';
 
 	let { node }: { node: ASTNode } = $props();
@@ -103,13 +104,11 @@
 		{/each}
 	</blockquote>
 {:else if node.type === 'HEADING'}
-	<svelte:element
-		this={'h' + node.level}
-		use:heading
-	>
+	{@const title = extractText(node.value)}
+	<svelte:element this={'h' + node.level} id={headingSlug(title)} class="link-icon" use:heading>
 		{#each node.value as child (child)}
 			<MarkdownNode node={child} />
-		{/each}
+		{/each}<HeadingAnchor text={title} />
 	</svelte:element>
 {:else if node.type === 'BOLD'}
 	<strong>

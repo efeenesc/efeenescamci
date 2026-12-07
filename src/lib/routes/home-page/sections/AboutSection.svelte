@@ -1,14 +1,9 @@
 <script lang="ts">
-	import { heading } from '@stores/heading-toc';
+	import SectionTitle from '@components/SectionTitle.svelte';
 </script>
 
 <div class="flex w-full flex-col">
-	<h1
-		use:heading
-		class="mb-4 self-start text-xl font-extrabold text-foreground antialiased md:text-2xl lg:text-3xl"
-	>
-		About
-	</h1>
+	<SectionTitle title="About" />
 	<div class="z-[1] flex w-full flex-col gap-2 self-center rounded-xl">
 		<p>
 			I develop websites, desktop programs, and mobile apps. My work has

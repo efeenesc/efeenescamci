@@ -123,7 +123,6 @@ export function registerHeading(el: HTMLElement, type: HeadingMeta['type']) {
 	ensureObserver().observe(el);
 
 	return () => {
-		el.removeEventListener('click', onLinkClick);
 		observer?.unobserve(el);
 
 		tocElements.update((elements) =>
@@ -144,17 +143,18 @@ export function registerHeading(el: HTMLElement, type: HeadingMeta['type']) {
 	};
 }
 
-function onLinkClick(this: HTMLElement) {
-	const headingText = this.textContent?.trim() || '';
-	const encodedHeading = encodeURIComponent(
-		headingText.replaceAll(' ', '-').toLocaleLowerCase(),
-	);
+/** Also the heading's `id`, so `#slug` links work before (or without) JS. */
+export function headingSlug(text: string): string {
+	return text.trim().replaceAll(' ', '-').toLocaleLowerCase();
+}
 
-	const currentUrl = window.location.pathname;
-	const newUrl = `${currentUrl}#${encodedHeading}`;
-	window.history.replaceState(null, '', newUrl);
+/** Upgrades the anchor's jump into a smooth scroll that keeps the URL in sync. */
+function onAnchorClick(this: HTMLAnchorElement, e: MouseEvent) {
+	if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+	e.preventDefault();
+	window.history.replaceState(null, '', this.hash);
 
-	const { top } = this.getBoundingClientRect();
+	const { top } = this.parentElement!.getBoundingClientRect();
 	scrollTo({ behavior: 'smooth', top: Math.floor(window.scrollY + top - 100) });
 }
 
@@ -170,13 +170,18 @@ export function heading(
 	const tag = getTag(node);
 	if (tag === -1) return { destroy() {} };
 
-	if (!params.excludeLink) {
-		node.classList.add('link-icon');
-		node.addEventListener('click', onLinkClick.bind(node), { passive: true });
-	}
+	const anchor = params.excludeLink
+		? null
+		: node.querySelector<HTMLAnchorElement>(':scope > a.heading-anchor');
+	anchor?.addEventListener('click', onAnchorClick);
 
 	const cleanup = registerHeading(node, tag as HeadingMeta['type']);
-	return { destroy: cleanup };
+	return {
+		destroy() {
+			anchor?.removeEventListener('click', onAnchorClick);
+			cleanup();
+		},
+	};
 }
 
 export function handleHashChange() {

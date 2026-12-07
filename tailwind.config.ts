@@ -25,7 +25,21 @@ const config: Config = {
 				'system-700': 'var(--system-700)',
 				'system-600': 'var(--system-600)',
 				'system-300': 'var(--system-300)',
-				'system-200': 'var(--system-200)'
+				'system-200': 'var(--system-200)',
+				muted: 'var(--muted, rgb(from var(--contrast) r g b / 0.6))',
+				focus: 'var(--focus, var(--accent1))',
+				progress: 'var(--progress, var(--accent1))',
+				'list-hover': 'var(--list-hover, var(--theme-600))',
+				'list-active': 'var(--list-active, var(--theme-600))',
+				'list-match': 'var(--list-match, var(--accent1))',
+				menu: 'var(--menu-bg, var(--theme-600))',
+				'menu-border': 'var(--menu-border, rgb(from var(--contrast) r g b / 0.1))',
+				'line-number': 'var(--line-number, rgb(from var(--contrast) r g b / 0.3))',
+				'line-number-active': 'var(--line-number-active, var(--line-number, rgb(from var(--contrast) r g b / 0.3)))',
+				button: 'var(--button-bg, var(--theme-600))',
+				'button-fg': 'var(--button-fg, var(--foreground))',
+				error: 'var(--error, #ef4444)',
+				warning: 'var(--warning, #eab308)'
 			},
 			fontFamily: {
 				'inter-tight': 'Inter Tight, ui-sans-serif, system-ui, sans-serif'
@@ -41,9 +55,9 @@ const config: Config = {
 				'xl-alt':
 					'0 0 25px 4px rgb(0 0 0 / 0.1), 0 0 10px 4px rgb(0 0 0 / 0.1)',
 				'2xl-alt': '0 0 50px 6px rgb(0 0 0 / 0.25)',
-				deep: '0px 22px 70px 4px rgba(0, 0, 0, 0.56)',
+				deep: '0px 22px 70px 4px var(--shadow, rgba(0, 0, 0, 0.56))',
 				light:
-					'rgba(255, 255, 255, 0.3) 0px 1px 1px inset, rgba(0, 0, 0, 0.2) 0px 7px 13px -3px, rgba(0, 0, 0, 0.1) 0px -3px 0px inset',
+					'rgba(255, 255, 255, 0.3) 0px 1px 1px inset, var(--shadow, rgba(0, 0, 0, 0.2)) 0px 7px 13px -3px, rgba(0, 0, 0, 0.1) 0px -3px 0px inset',
 				'light-inset':
 					'rgba(255, 255, 255, 0.3) 0px 1px 1px inset, rgba(0, 0, 0, 0.1) 0px -3px 0px inset',
 				'dark-inset': 'rgba(0, 0, 0, 0.1) 0px 3px 3px inset'
