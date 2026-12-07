@@ -1,0 +1,18 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      sveltekit:
+        patterns:
+          - "@sveltejs/*"
+          - svelte
+          - svelte-check
+          - vite
+          - vitest
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
